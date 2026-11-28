@@ -7,6 +7,7 @@ import {familyPaths,familySceneStatus} from './family-paths.js';
 import {relayAwards} from './family-relay.js';
 import {habitatAwards} from './habitat.js';
 import {letterNext,letterRun,letterScenes,letterStatus,letterTitle} from './letter-adventure.js';
+import {traceAward,traceStoryStatus} from './light-trace.js';
 
 export const slices = [
   {id:'centaur',name:'Центавр',caption:'Царская семья'},
@@ -72,6 +73,10 @@ export const nodes = [
     summary:'Земля приняла сигнал. Теперь экипажу нужно открыть жилой модуль станции.',
     mechanic:'Проверить люк Самолётиком и провести экипаж одним аккумулятором через главный шлюз или сервисный коридор.',
     find:habitatAwards.key.name,play:'#habitat-2025'},
+  {id:'trace-2025',slice:'space',title:'Лира · Световой след',when:'Орбита · 2025 и 2041',image:art('orbital-2025'),portrait:'./art/crew/daughter.webp',
+    summary:'Сигнал из 2041 года помогает Лире найти путь к антенне.',
+    mechanic:'Провести свет через метки, а через Семейные часы перейти в 2041 год.',
+    find:traceAward.name,play:'#trace-2025'},
   ...letterScenes
 ];
 const index = new Map(nodes.map(node=>[node.id,node]));
@@ -99,6 +104,7 @@ export const links = [
   edge('lira-relay','relay-2025','Координаты определяют положение антенны'),
   edge('yan-duct','relay-2025','Схема определяет порядок питания'),
   edge('relay-2025','habitat-2025','В ответ на сигнал Земля просит открыть жилой отсек'),
+  edge('habitat-2025','trace-2025','В жилом модуле Лира обнаруживает сигнал будущей станции'),
   edge('habitat-2025','archive-1998','Письмо из жилого модуля приводит Яна к архиву'),
   edge('archive-1998','canal-1968','Штамп Северного канала подсказывает год на Семейных часах'),
   edge('canal-1968','return-1998','Капсула остаётся над уровнем воды до возвращения'),
@@ -119,6 +125,7 @@ export function mapProgress(profile) {
   items.set('light-past',!found?'locked':light.braced?'done':'ready');
   items.set('light-future',!found?'locked':light.signaled?'done':'ready');
   for (const id of familyOrder) items.set(id,found?familySceneStatus(family,id):'locked');
+  items.set('trace-2025',traceStoryStatus(profile));
   const letter = letterRun(profile);
   for (const {id} of letterScenes) items.set(id,letterStatus(letter,id));
   const next = found ? familyOrder.find(id=>items.get(id)==='ready')??letterNext(letter)

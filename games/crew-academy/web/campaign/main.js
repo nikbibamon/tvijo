@@ -15,6 +15,7 @@ import {contactComplete,ductsReady,relayAwards} from './family-relay.js';
 import {habitatAwards} from './habitat.js';
 import {letterAwards,letterNext,letterRun,letterScenes,letterStatus} from './letter-adventure.js';
 import {mountLetter} from './letter-view.js';
+import {traceAward,traceStoryStatus} from './light-trace.js';
 import {mountFamilyPaths} from './family-view.js';
 
 const el = id=>document.getElementById('camp-'+id);
@@ -22,7 +23,8 @@ const panels = [...document.querySelectorAll('[data-campaign-panel]')];
 const modules = {
   stories:()=>import('../chronicles/main.js'),
   workshop:()=>import('../clockwork/main.js'),
-  training:()=>import('../playground/main.js')
+  training:()=>import('../playground/main.js'),
+  trace:()=>import('./light-trace-view.js')
 };
 const notes = el('notes');
 const film = el('ending');
@@ -38,6 +40,7 @@ function target(value) {
   if (hash==='#routes'||hash.startsWith('#routes/')) return {screen:'routes',hash,node:hash.slice(8)};
   const letter = letterScenes.find(scene=>scene.play===hash);
   if (letter) return {screen:'letter',hash,letter:letter.id};
+  if (hash==='#light-trace'||hash==='#trace-2025') return {screen:'trace',hash,story:hash==='#trace-2025'};
   const path = /^#(family|selena-home|orian-home|lira|yan|lira-relay|yan-duct|program|relay-2025|habitat-2025)$/.exec(hash);
   if (path) return {screen:'paths',hash,path:path[1]};
   if (hash==='#training' || /^#training\/(?:ice|wire|post|flight|duel)$/.test(hash)) return {screen:'training',hash};
@@ -63,6 +66,7 @@ function inventory(run) {
     const letter = letterRun(state);
     if (letter.met) stash.push(letterAwards.letter);
     if (letter.recovered) stash.push(letterAwards.capsule);
+    if (traceStoryStatus(state)==='done') stash.push(traceAward);
   }
   const story = model(state.chronicles);
   const chapters = story.generated ? ['origin','bridge','generated'] : ['origin','bridge'];
@@ -183,6 +187,7 @@ async function route() {
   if (load) {
     try {
       const module = await load();
+      if (number===routeChange && screen==='trace') module.showLightTrace(view.story);
       if (number===routeChange && view.chapter && state.chronicles?.active!==view.chapter) await module.selectChapter(view.chapter);
     }
     catch (error) {
@@ -208,7 +213,7 @@ async function route() {
   const family = familyPaths(state.familyPaths);
   const canResume = screen==='paths' ? canOpenFamily(state) && familySceneStatus(family,view.path)!=='locked'
     : screen==='letter' ? letterStatus(letterRun(state),view.letter)!=='locked'
-    : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes'].includes(screen);
+    : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes','trace'].includes(screen);
   if (canResume && state.campaignScreen!==view.hash) {
     void write(profile=>{profile.campaignScreen = view.hash;});
   }

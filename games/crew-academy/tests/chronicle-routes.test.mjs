@@ -7,6 +7,7 @@ import {antennas,cells,ducts,matchesBearing,relayCell,sector} from '../web/campa
 import {flight} from '../web/playground/flight.js';
 import {openPassages} from '../web/campaign/habitat.js';
 import {letterAction,letterRun,letterStatus} from '../web/campaign/letter-adventure.js';
+import {traceAction,traceLevels,traceReadout,traceView} from '../web/campaign/light-trace.js';
 import {wirePlan} from '../web/playground/wire.js';
 
 const settledRiver = ()=>({balance:100,riverChronicle:{v:1,step:scenes.length-1,choiceCount:1,cleared:true}});
@@ -24,7 +25,7 @@ function engineReady(profile) {
 
 test('route graph references real scenes and keeps the 2041 excursion off the family-to-2025 branch',()=>{
   assert.equal(new Set(nodes.map(node=>node.id)).size,nodes.length);
-  assert.equal(nodes.length,27);
+  assert.equal(nodes.length,28);
   assert.deepEqual(nodes.filter(node=>node.slice==='earth'&&!node.detour).map(node=>node.id),scenes.map(scene=>scene.id));
   for (const {from,to,reason} of links) {
     assert.ok(sceneById(from),from);
@@ -36,6 +37,7 @@ test('route graph references real scenes and keeps the 2041 excursion off the fa
     ['lira-relay','program','yan-duct']);
   assert.deepEqual(related('habitat-2025').filter(x=>x.to==='habitat-2025').map(x=>x.from),['relay-2025']);
   assert.deepEqual(related('archive-1998').filter(x=>x.to==='archive-1998').map(x=>x.from),['habitat-2025']);
+  assert.deepEqual(related('trace-2025').map(x=>x.from),['habitat-2025']);
   assert.deepEqual(related('separation').filter(x=>x.to==='separation').map(x=>x.from),['vault']);
   assert.ok(related('vault').some(x=>x.to==='light-future'));
   assert.equal(mapProgress({}).next,'museum');
@@ -44,6 +46,37 @@ test('route graph references real scenes and keeps the 2041 excursion off the fa
 });
 
 const relay = (profile,scene,input)=>change(profile,'relay',{scene,input});
+
+const traceSolutions = [[11,12,13,14,9,4],[13,14,15,16,22,23,17,11,5],[13,19,20,14,15,16,22,23,17,11,5]];
+
+test('light trace restores legal steps, unlocks three free training layouts in order, and updates the year on undo',()=>{
+  let profile = {balance:100,campaignScreen:'#journey'};
+  const tap = cell=>traceAction(profile,false,{type:'cell',cell});
+  assert.equal(traceAction(profile,false,{type:'level',id:'orbit'}).level.id,'link');
+  assert.match(tap(5).message,/обшивка/);
+  assert.match(tap(14).message,/рядом/);
+  for (const [i, solution] of traceSolutions.entries()) {
+    const level = traceLevels[i];
+    traceAction(profile,false,{type:'level',id:level.id});
+    const half = i===2 ? 5 : 2;
+    for (const cell of solution.slice(0,half)) tap(cell);
+    profile = JSON.parse(JSON.stringify(profile));
+    assert.deepEqual(traceView(profile).path,[level.source,...solution.slice(0,half)]);
+    if (i===2) {
+      assert.equal(traceReadout(level,traceView(profile).path).era,2041);
+      traceAction(profile,false,{type:'undo'});
+      assert.equal(traceReadout(level,traceView(profile).path).era,2025);
+      tap(15);
+    }
+    for (const cell of solution.slice(half)) tap(cell);
+    assert.equal(traceReadout(level,traceView(profile).path).won,true);
+    assert.equal(traceView(profile).best[level.id],solution.length);
+  }
+  assert.equal(profile.balance,100);
+  assert.equal(profile.campaignScreen,'#journey');
+  assert.equal(mapProgress(profile).items.get('trace-2025'),'locked');
+  assert.equal(profile.lightTrace.route,undefined);
+});
 
 function replyLira(profile) {
   relay(profile,'selena-home','remember');
@@ -238,6 +271,32 @@ test('the optional letter branch preserves clues, refuses premature jumps, and c
   assert.equal(letterRun(profile).shared,true);
 });
 
+
+test('the orbital trace unlocks with the habitat key and retains one reward independently of the letter and replays',()=>{
+  const profile = settledRiver();
+  const tap = cell=>traceAction(profile,true,{type:'cell',cell});
+  assert.equal(tap(13).storyStatus,'locked');
+  assert.equal(profile.lightTrace,undefined);
+  change(profile,'read');
+  callsReady(profile);
+  engineReady(profile);
+  land(profile);
+  replyLira(profile);
+  replyYan(profile);
+  for (const input of [relayCell,'lower','upper','send']) relay(profile,'relay-2025',input);
+  for (const input of ['scan','main','enter-main']) change(profile,'habitat',{input});
+  assert.equal(mapProgress(profile).items.get('trace-2025'),'ready');
+  assert.equal(mapProgress(profile).next,'archive-1998');
+  for (const cell of [13,19,20,14,15,16,22,23,17,11]) assert.equal(tap(cell).entry,undefined);
+  assert.match(tap(5).entry,/Маршрут орбитальной антенны/);
+  profile.lightTrace = JSON.parse(JSON.stringify(profile.lightTrace));
+  assert.equal(mapProgress(profile).items.get('trace-2025'),'done');
+  assert.equal(letterStatus(letterRun(profile),'archive-1998'),'ready');
+  traceAction(profile,true,{type:'reset'});
+  for (const cell of traceSolutions[2]) assert.equal(tap(cell).entry,undefined);
+  assert.equal(mapProgress(profile).items.get('trace-2025'),'done');
+  assert.equal(profile.balance,100);
+});
 test('the two family branches can be played in either order and grant both distinct prerequisites',()=>{
   const closed = {};
   change(closed,'read');
