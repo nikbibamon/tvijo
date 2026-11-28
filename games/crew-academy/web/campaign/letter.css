@@ -1,0 +1,78 @@
+.route-track[data-slice=letter] {--track:#f5bf99}
+.camp-letter-card {margin-top:2px}
+.letter-layout {grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}
+.letter-stage {overflow:hidden}
+#letter-image {width:100%;height:100%;display:block;object-fit:cover}
+#letter-spots {position:absolute;inset:0;pointer-events:none}
+#letter-summary {padding:10px 13px;color:var(--camp-muted)}
+.letter-pin {
+  position:absolute;left:var(--spot-x);top:var(--spot-y);transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:auto;
+  min-height:44px;max-width:37%;padding:5px 8px;border:1px solid #f4ce94;
+  border-radius:8px;background:#292333f0;color:#fff3dd;box-shadow:0 4px 14px #1a101ee0;
+  font-size:.85rem;line-height:1.15;touch-action:manipulation
+}
+.letter-pin:hover,.letter-pin:focus-visible {background:#50384d;border-color:#fff2c6}
+.letter-pin img {width:32px;height:32px;border-radius:50%;object-fit:cover}
+.letter-pin i {width:9px;height:9px;flex:none;border-radius:50%;background:#ffdeaa;box-shadow:0 0 8px #ffd28a}
+.letter-stage[data-motion=travel] #letter-image {animation:letter-travel .44s ease-out}
+.letter-stage:is([data-motion=recover],[data-motion=share]) #letter-image {animation:letter-light .65s ease-out}
+@keyframes letter-travel {from {filter:brightness(.63) saturate(.5)}}
+@keyframes letter-light {from {filter:brightness(1.42)}}
+#letter-game {display:grid;gap:8px}
+#letter-status {padding:7px 10px;border-left:2px solid var(--camp-accent);border-radius:5px;background:#332d42;color:#f5dfc6}
+#letter-status:empty {display:none}
+.letter-speech {
+  display:flex;align-items:center;gap:10px;padding:9px;margin:0;min-width:0;
+  background:#302a3d;border:1px solid #5e5268;border-radius:8px;color:var(--camp-muted)
+}
+.letter-speech img {width:49px;height:49px;flex:none;object-fit:cover;border-radius:7px;background:#262337}
+.letter-speech strong {color:var(--camp-accent)}
+.letter-speech p {line-height:1.35}
+.letter-evidence {display:grid;gap:6px;padding:0;margin:0;list-style:none}
+.letter-evidence li {
+  min-width:0;border:1px solid #6a5a6c;border-radius:7px;background:#332b40;color:#f0e0d3;padding:8px
+}
+.letter-evidence li:has(button) {padding:0;border:0}
+.letter-evidence button {width:100%;justify-content:flex-start;padding-inline:10px}
+.letter-evidence strong {color:#fbd8a9}
+.letter-evidence p {margin-top:2px;line-height:1.35}
+.letter-choices,.letter-clock {display:flex;flex-wrap:wrap;gap:6px}
+.letter-choices button,.letter-clock a {flex:1;font-size:.94rem}
+.letter-clock {padding-top:10px}
+.letter-clock [data-status=locked] {border-style:dashed;color:var(--camp-muted);background:#292537}
+.letter-clock [aria-current=step] {background:#f5c391;border-color:#ffdeba;color:#2b202d;font-weight:700}
+.letter-conduit {
+  --tube-bg:#222c3a;
+  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  padding:8px;border:1px solid #665e76;border-radius:9px;background:var(--tube-bg)
+}
+.letter-station {
+  position:relative;display:grid;gap:4px;justify-items:center;align-content:center;min-width:0;min-height:74px;
+  padding:6px;border:1px solid #647b83;border-radius:7px;background:#2e3a45;color:#f6eee0;text-align:center
+}
+.letter-station[data-route=low] {background:linear-gradient(#2a394b 56%,#314760 56%)}
+.letter-station[aria-pressed=true] {border-color:#ffd69c;box-shadow:inset 0 0 0 1px #ffd69c}
+.letter-station span {font-size:.86rem;color:var(--camp-muted)}
+.letter-tray {
+  grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:8px;min-height:34px;
+  margin:0;color:var(--camp-mint);border-top:1px dashed #73858e
+}
+.letter-tray i {width:19px;height:9px;border-radius:6px;background:#f4b979;box-shadow:0 0 7px #f4b979a0}
+.letter-conduit[data-motion=send] .letter-tray i {animation:letter-send .65s ease-out both}
+.letter-conduit[data-motion=return] .letter-tray i {animation:letter-bounce .52s ease-out}
+@keyframes letter-send {from {transform:translate(36px,8px);opacity:.2} 60% {transform:translate(-14px,-29px)}}
+@keyframes letter-bounce {40% {transform:translate(25px,-12px)} 70% {transform:translate(-5px,2px)}}
+@media(max-width:720px) {
+  .letter-layout {grid-template-columns:1fr}
+  #letter-summary {font-size:.95rem}
+}
+@media(max-width:480px) {
+  .letter-pin {font-size:.77rem;padding:4px 6px}
+  .letter-pin img {width:26px;height:26px}
+  .letter-clock a {flex-basis:calc(50% - 6px)}
+  .letter-speech img {width:42px;height:42px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .letter-stage #letter-image,.letter-conduit .letter-tray i {animation:none!important}
+}

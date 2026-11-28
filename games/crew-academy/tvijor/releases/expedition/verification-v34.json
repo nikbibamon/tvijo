@@ -1,0 +1,76 @@
+{
+  "release": 34,
+  "site": {
+    "url": "https://tvijo-crew-academy.be9ava.chatgpt.site/chronicles.html#habitat-2025",
+    "map": "https://tvijo-crew-academy.be9ava.chatgpt.site/chronicles.html#routes/habitat-2025",
+    "sourceCommit": "f2c5a2a70f8504bb9a17cedb5623f2f715a19bd8",
+    "status": "succeeded",
+    "checks": [
+      "The published chapter loads its new illustration and displays the current prerequisite",
+      "The published map has 23 nodes and links Earth contact to the habitat"
+    ]
+  },
+  "local": {
+    "nodeTestsPassed": 131,
+    "workerRebuildMatches": true,
+    "workerSha256": "d0fd493670ea6654a34772bf10534a2117162f7a362bbf329882c2aa4ca01d0a",
+    "offlineCampaignBuilt": true,
+    "chromeChecks": [
+      "Continue from the real v33 preview save opens the habitat; the wide first action and new art are visible",
+      "Scout animation, powered lamp behind a closed door, undo, main gate and mid-route reload",
+      "Service corridor at 390 × 844 in Chrome: latch and battery persist after reload, hint, undo, finish and victory reload",
+      "One key, one shutdown record and one journal entry for each completed route; the map shows completion"
+    ],
+    "viewport390": {
+      "viewportPx": 390,
+      "clientPx": 375,
+      "scrollPx": 375
+    },
+    "playerPilot": "pending"
+  },
+  "art": {
+    "path": "web/campaign/art/habitat.webp",
+    "sha256": "9370915ed536286c89123082322e5419f072d06679c33260a88b4a82e15d6734",
+    "mode": "built-in image generation",
+    "prompt": "Use case: illustration-story. New environment illustration for the Russian family adventure Centaur Chronicles, orbital program 2025. A wide 3:2 hand-painted cinematic game background of the quiet vestibule of a sleeping orbital living module. Warm amber maintenance lamps and worn ivory steel, a large shut circular main bulkhead just right of center, a separate smaller service passage with a mesh vent to its left, embedded cable conduits, an inactive rectangular battery cradle in the foreground. Through one small high window there is blue Earth against stars. Inviting retro-futurist science fiction, finely painted believable details, strong large shapes, deep blue and amber lighting, slightly mysterious without horror. Frame from human eye level at medium distance. Empty of people, robots, sprites, lettering, numbers, watermarks or UI. Atmospheric backdrop only, exact controls and passages are drawn separately by the game."
+  },
+  "mirror": {
+    "directory": "/srv/remdesk/workspace/tvijo-crew-academy-online/releases/expedition-v34",
+    "baseSiteCommit": "6cb1c9efa75d8350a91d7f6bf8417abbc84843a5",
+    "patchBytes": 160362,
+    "patchSha256": "e0f7e5367aea1237038ecc0c2641abaa73dfddd10a44f8f0d22ecb0673933f20",
+    "patchParts": [
+      {
+        "name": "update.patch.part-01",
+        "bytes": 29934,
+        "sha256": "b533cf1b914e0d34faeacbe6bf7de8fc1efae8ade3cd5a3f4bcfa111e77c6c9c"
+      },
+      {
+        "name": "update.patch.part-02",
+        "bytes": 29949,
+        "sha256": "2d2fffa674212cf11a3abb57e9f4ea9a1fc6b08b8a9a46f72f109f572bfa4031"
+      },
+      {
+        "name": "update.patch.part-03",
+        "bytes": 29949,
+        "sha256": "452acd99fda680f8c9eb02e6707c13749b4efa6c125b703362bfda7f203476ab"
+      },
+      {
+        "name": "update.patch.part-04",
+        "bytes": 29949,
+        "sha256": "ace95d1ee41036789830c064d32399c6dadf20ddf2fe4276025811a56b1d61fa"
+      },
+      {
+        "name": "update.patch.part-05",
+        "bytes": 29962,
+        "sha256": "d2cab0793bd292a891141e5b0553b5a9ed3c4633b699a3484b08eb118aef5d0e"
+      },
+      {
+        "name": "update.patch.part-06",
+        "bytes": 10619,
+        "sha256": "7f7940d2959363d1c22448734cf83d5257763789e16eaef18b444c75495562c1"
+      }
+    ],
+    "readBackMatches": true
+  }
+}
