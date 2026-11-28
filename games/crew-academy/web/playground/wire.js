@@ -8,7 +8,7 @@ export function rotate(mask, times) {
   return mask;
 }
 
-function layout(width, height, path) {
+export function wireLayout(width, height, path) {
   const modules = Array(width * height).fill(0);
   for (let i = 0; i < path.length; i++) {
     const cell = path[i];
@@ -20,7 +20,7 @@ function layout(width, height, path) {
   return {width, height, modules, inlet:path[0], outlet:path.at(-1), turns:modules.map(()=>0)};
 }
 
-const first = layout(5,3,[5,6,7,8,9]);
+const first = wireLayout(5,3,[5,6,7,8,9]);
 first.turns[7] = 1;
 
 function generated(level, pick) {
@@ -36,7 +36,7 @@ function generated(level, pick) {
       path.push(row * width + col);
     }
   }
-  const result = layout(width,height,path);
+  const result = wireLayout(width,height,path);
   const mixed = shuffled(path,pick).slice(0,Math.min(level, 8, path.length));
   for (const cell of mixed) result.turns[cell] = result.modules[cell] === 5 || result.modules[cell] === 10 ? 1 : 1+pick(3);
   return result;

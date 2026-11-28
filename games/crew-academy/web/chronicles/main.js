@@ -216,3 +216,5 @@ for (const [id,era] of Object.entries(eras)) startEra.add(new Option(era.name,id
 byId('ch-assemble').onclick=()=>assemble(startEra.value);
 bus.addEventListener('change',()=>{if(!busy){play=model(state.chronicles);paint();}});
 paint();
+
+export const selectChapter = id=>commit({type:'chapter',id},true);

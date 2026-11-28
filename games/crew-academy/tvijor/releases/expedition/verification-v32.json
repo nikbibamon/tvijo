@@ -1,0 +1,33 @@
+{
+  "release": 32,
+  "site": {
+    "url": "https://tvijo-crew-academy.be9ava.chatgpt.site/chronicles.html#routes",
+    "sourceCommit": "22b162081239e7b1e94306bba4641068e709abe1",
+    "status": "succeeded",
+    "checks": [
+      "19 playable or inspectable scene nodes",
+      "2025 docking lists Lira and Yan as prerequisites"
+    ]
+  },
+  "local": {
+    "nodeTestsPassed": 127,
+    "workerRebuildMatches": true,
+    "offlineCampaignBuilt": true,
+    "chromeChecks": [
+      "Earth filter",
+      "Tide Hall timeline branch and family link",
+      "Canopy Tower opens existing quest",
+      "family branch lock",
+      "both of Lira's radio puzzles with reload",
+      "Yan's routing puzzle",
+      "docking lock, failure, retry and mid-run reload",
+      "one award in shared inventory and completed status"
+    ]
+  },
+  "mirror": {
+    "directory": "/srv/remdesk/workspace/tvijo-crew-academy-online/releases/expedition-v32",
+    "baseSiteCommit": "79443bf00c7a43505f0c84a38e463899ac64ddad",
+    "patchParts": 11,
+    "patchSha256": "78fcdf74dd1b74c6e482b8d2b0520e0759f8ca2c63bcc27f985b42268222be49"
+  }
+}

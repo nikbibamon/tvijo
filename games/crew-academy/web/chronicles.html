@@ -14,13 +14,14 @@
   <link rel="stylesheet" href="./playground/duel.css">
   <link rel="stylesheet" href="./campaign/style.css">
   <link rel="stylesheet" href="./campaign/lighthouse.css">
+  <link rel="stylesheet" href="./campaign/routes.css">
 </head>
 <body class="ch-body camp-body">
   <header class="camp-header">
     <div class="camp-bar">
       <a class="camp-brand" href="#atlas" aria-label="Хроники Центавра · карта"><img src="./art/tvijo.png" width="32" height="32" alt=""><span>Хроники Центавра</span></a>
       <nav class="camp-nav" aria-label="Навигация кампании">
-        <a href="#atlas" id="camp-map-link">Карта</a>
+        <a href="#routes" id="camp-map-link">Карта хроник</a>
         <button type="button" id="camp-pack-open">Рюкзак <span id="camp-pack-count" hidden></span></button>
         <button type="button" id="camp-log-open">Журнал</button>
       </nav>
@@ -32,8 +33,11 @@
         <img class="camp-cover-art" src="./campaign/art/museum.webp" alt="" fetchpriority="high">
         <div class="camp-cover-copy">
           <h1 tabindex="-1">Хроники Центавра</h1>
-          <p>Лира и Ян находят в Семейных часах рисунок старинной чаши. Стоит повернуть стрелку, и они увидят, где впервые встретились их родители.</p>
-          <a class="camp-button camp-primary" id="camp-continue" href="#journey">Начать с музея</a>
+          <p>Семейные часы связывают дворец Центавра с земным институтом, экспедицией в Египет и первой совместной миссией Лиры и Яна.</p>
+          <div class="camp-start-actions">
+            <a class="camp-button camp-primary" id="camp-continue" href="#journey">Начать с музея</a>
+            <a class="camp-button" href="#routes">Исследовать маршруты</a>
+          </div>
         </div>
         <div class="camp-cover-cast" aria-label="Герои главы">
           <figure><img src="./campaign/art/orian.webp" width="112" height="112" alt=""><figcaption>Ориан</figcaption></figure>
@@ -57,6 +61,35 @@
         <a href="#training"><strong>Задания экипажа</strong><span id="camp-training-summary">Пять коротких вылазок</span></a>
       </div>
       <div class="camp-atlas-footer"><a href="./#hq">Вернуться в штаб Академии</a></div>
+    </section>
+    <section class="camp-panel" id="camp-routes" data-campaign-panel="routes" hidden>
+      <div class="route-header">
+        <h1 tabindex="-1">Карта хроник</h1>
+        <div class="route-filters" id="route-filters" role="group" aria-label="Линии хроник"></div>
+      </div>
+      <div class="route-layout">
+        <nav id="route-graph" class="route-graph" aria-label="Сцены и эпохи"></nav>
+        <article id="route-detail" class="route-detail" aria-labelledby="route-detail-title"></article>
+      </div>
+    </section>
+    <section class="camp-panel" id="camp-paths" data-campaign-panel="paths" hidden>
+      <div class="route-header route-path-header">
+        <p id="path-when"></p><h1 id="path-title" tabindex="-1"></h1>
+      </div>
+      <div class="camp-scene-layout path-layout">
+        <figure class="camp-scene">
+          <div class="camp-scene-frame path-frame"><img id="path-image" alt=""></div>
+          <figcaption class="path-caption">
+            <img id="path-portrait" width="55" height="55" alt="" hidden>
+            <p id="path-story"></p>
+          </figcaption>
+        </figure>
+        <aside class="camp-task path-task" aria-labelledby="path-goal">
+          <h2 id="path-goal"></h2>
+          <div id="path-game"></div>
+          <p id="path-status" role="status"></p>
+        </aside>
+      </div>
     </section>
     <section class="camp-panel" id="camp-journey" data-campaign-panel="journey" hidden>
       <div class="camp-journey-heading">
