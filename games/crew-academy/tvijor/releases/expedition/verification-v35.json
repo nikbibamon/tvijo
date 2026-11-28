@@ -1,0 +1,127 @@
+{
+  "release": 35,
+  "site": {
+    "url": "https://tvijo-crew-academy.be9ava.chatgpt.site/chronicles.html#letter/1998",
+    "map": "https://tvijo-crew-academy.be9ava.chatgpt.site/chronicles.html#routes/archive-1998",
+    "sourceCommit": "82b49c748b06cf1aa31d008f53d97396e02591cb",
+    "status": "succeeded",
+    "checks": [
+      "Public map renders 27 nodes and an independent four-scene lane",
+      "The first scene loads its artwork and waits for the habitat to open"
+    ]
+  },
+  "local": {
+    "nodeTestsPassed": 132,
+    "workerRebuildMatches": true,
+    "workerSha256": "ae0c7649235a66e30db112aa640d9d9d23c727a6ae34e786a567f77600509925",
+    "offlineCampaignBuilt": true,
+    "chromeChecks": [
+      "v34 preview save continues from the atlas into 1998 and does not allow skipping to 2025",
+      "Interactive Elina and seal spots, clue persists after reload, wrong hypothesis rejects and a corrected conclusion opens the time jump",
+      "1968 uses new artwork, wrong route bounces the capsule back, undo clears the diverter and its high route survives reload",
+      "Return to 1998 retrieves the capsule and displays the date dialogue; orbit finale survives reload",
+      "One letter and one capsule in the backpack, four journal milestones, four completed branch nodes and all three previous orbital nodes still complete"
+    ],
+    "viewport390": {
+      "viewportPx": 390,
+      "clientPx": 375,
+      "scrollPx": 375,
+      "firstActionBottomPx": 702,
+      "heightPx": 844
+    }
+  },
+  "art": {
+    "mode": "built-in image generation",
+    "files": [
+      {
+        "path": "web/campaign/art/letter-courtyard.webp",
+        "sha256": "253e4667f43b7dd88ce56212deabc42b20b46c48507009bff35b919cf42b9240",
+        "prompt": "Use case: illustration-story, new 3:2 landscape background for a hand-painted European canal mystery in the original game Centaur Chronicles. A fictional northern canal town in autumn 1998. View the small brick courtyard of a riverside clock archive from a waist-height adventure game camera. Wet russet stone, plum-colored shutters and golden light from the workshop on the right, a public round mechanical clock recessed in a sandstone wall, a low canal parapet and steel footbridge in the distance. A rain barrel and papers can be silhouette details only. Hand-painted cel-animation environment feel with painterly textures, soft teal greys and copper yellow at late afternoon, clear shapes, inviting and curious. Original architecture and composition. Leave a readable walkway across the foreground. No people, no lettering, no logos, no interface or numbered labels."
+      },
+      {
+        "path": "web/campaign/art/letter-waterworks.webp",
+        "sha256": "7895b149a2fb275f8f16d74d745744062622181176adfaf635eb797693424762",
+        "prompt": "Use case: illustration-story, new 3:2 landscape background for the original game Centaur Chronicles. Interior of a 1968 waterworks in a fictional European canal town. Waist-height point-and-click adventure camera. A dry observation gallery above a water-filled rectangular lock, two large pale olive mechanical wheels on an old hydraulic control stand at left, a narrow chest-high green metal message tube on the far wall, and a big window onto a slate blue river with the brick arch of an older footbridge. Cooler bluish shadow on left, warm overhead lamps and a slant of daylight. Hand-painted 2D animated adventure game background, painterly textures, evocative but functional, original architecture. View from inside the empty workshop. No people, no readable lettering, logos, interface or watermarks."
+      },
+      {
+        "path": "web/campaign/art/elina.webp",
+        "sha256": "cacdda40d78d15424cb9c139af7c0e6d4795429438ad0bb465c6913bc4b91b23",
+        "prompt": "Use case: illustration-story, square head-and-shoulders character portrait for dialogue in the original science fantasy mystery adventure game Centaur Chronicles. Create an original young woman called Elina, an apprentice in a canal-town clock archive in 1998, around the same young-adult age as her friend. Warm medium brown skin, short auburn curls with one copper hairclip, green-hazel eyes, observant and quietly amused expression. Olive utility vest over a pale blue turtleneck and a small folded ivory paper tucked in the pocket. Soft blue slate neutral painted background, amber rim light from a workshop window. Clean expressive 2D hand-painted animation portrait, soft painterly texture, strong silhouette, centered face, waist-up framing to allow cropping. No real person, no existing characters, text, watermark or logo."
+      }
+    ]
+  },
+  "mirror": {
+    "directory": "/srv/remdesk/workspace/tvijo-crew-academy-online/releases/expedition-v35",
+    "baseSiteCommit": "f2c5a2a70f8504bb9a17cedb5623f2f715a19bd8",
+    "patchBytes": 365805,
+    "patchSha256": "83753fdc959978666afc4b6570ded9c28a439daab358b1a9560d167b6a41dbb9",
+    "patchParts": [
+      {
+        "name": "update.patch.part-01",
+        "bytes": 29940,
+        "sha256": "83ae3eaa5f7e059cf601ae4d281a12e2a7617b36b1b03c405f97a5ed4905c39a"
+      },
+      {
+        "name": "update.patch.part-02",
+        "bytes": 29949,
+        "sha256": "b8a7ff6b68e81467e424c6c5dd4d9544c3a3bd7a548cf3f7fdb141c53699a971"
+      },
+      {
+        "name": "update.patch.part-03",
+        "bytes": 29949,
+        "sha256": "bb519d200bf34ca70b7fe8a18f33ea05498daf9e1a37dc87149d7e01aa50ef05"
+      },
+      {
+        "name": "update.patch.part-04",
+        "bytes": 29949,
+        "sha256": "68870b5fb9ef7dff17ccd859f0378f638eb3f9793963ee3b799b9313f0e1b111"
+      },
+      {
+        "name": "update.patch.part-05",
+        "bytes": 29949,
+        "sha256": "7ee60d9cc7c7fdd65e8638f1e50a1d946ecef57cf63dc731a7a37b5679445479"
+      },
+      {
+        "name": "update.patch.part-06",
+        "bytes": 29949,
+        "sha256": "fcbb14d23da1c94aa273c42942256f0cc79e958aff5fc8e517b475de2ec4b411"
+      },
+      {
+        "name": "update.patch.part-07",
+        "bytes": 29949,
+        "sha256": "2c52efec1d4c519c16b80eef07421854093712efa16a03d17b3e1dfb37cc9fb9"
+      },
+      {
+        "name": "update.patch.part-08",
+        "bytes": 29988,
+        "sha256": "af5019117407474519766d0ab358540c7dbf8fa13afdf2b18c3546244d15c7ea"
+      },
+      {
+        "name": "update.patch.part-09",
+        "bytes": 29949,
+        "sha256": "aca4c60f88db7046d8b2ab421000dd20f4efcc7522021e56fe07f8a8bf7b0e58"
+      },
+      {
+        "name": "update.patch.part-10",
+        "bytes": 29949,
+        "sha256": "774e11ec61458f20bd33cbeca1cfa077f5db787219d2410bd8ac45f7ee213481"
+      },
+      {
+        "name": "update.patch.part-11",
+        "bytes": 29949,
+        "sha256": "532dd4cf6c4102ad19aa2bf8246bd7a05cfccde459ebcc7f23bd6c3c6b63242c"
+      },
+      {
+        "name": "update.patch.part-12",
+        "bytes": 29960,
+        "sha256": "5f8eee9afcc235d9394891baa0499636fa2927820edeacd2385226142a86736b"
+      },
+      {
+        "name": "update.patch.part-13",
+        "bytes": 6376,
+        "sha256": "374e290c2f49d4a18be81cb5ad95f3c6d77f43f27b86fa81a56d162822d29e83"
+      }
+    ],
+    "readBackMatches": true
+  }
+}

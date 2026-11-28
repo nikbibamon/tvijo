@@ -6,12 +6,14 @@ import {eras as lighthouseEras,restoreLighthouse} from './lighthouse.js';
 import {familyPaths,familySceneStatus} from './family-paths.js';
 import {relayAwards} from './family-relay.js';
 import {habitatAwards} from './habitat.js';
+import {letterNext,letterRun,letterScenes,letterStatus,letterTitle} from './letter-adventure.js';
 
 export const slices = [
   {id:'centaur',name:'Центавр',caption:'Царская семья'},
   {id:'earth',name:'Земля',caption:'Институт и Египет'},
   {id:'family',name:'Семьи',caption:'Два дома и два пути'},
-  {id:'space',name:'Космос',caption:'Программа 2025'}
+  {id:'space',name:'Космос',caption:'Программа 2025'},
+  {id:'letter',name:letterTitle,caption:'Параллельная история Яна'}
 ];
 
 const art = id=>'./campaign/art/'+id+'.webp';
@@ -69,7 +71,8 @@ export const nodes = [
   {id:'habitat-2025',slice:'space',title:'Спящий модуль',when:'Космическая программа · 2025',image:art('habitat'),
     summary:'Земля приняла сигнал. Теперь экипажу нужно открыть жилой модуль станции.',
     mechanic:'Проверить люк Самолётиком и провести экипаж одним аккумулятором через главный шлюз или сервисный коридор.',
-    find:habitatAwards.key.name,play:'#habitat-2025'}
+    find:habitatAwards.key.name,play:'#habitat-2025'},
+  ...letterScenes
 ];
 const index = new Map(nodes.map(node=>[node.id,node]));
 export const sceneById = id=>index.get(id);
@@ -95,7 +98,11 @@ export const links = [
   edge('program','relay-2025','После стыковки открыт вход в станцию'),
   edge('lira-relay','relay-2025','Координаты определяют положение антенны'),
   edge('yan-duct','relay-2025','Схема определяет порядок питания'),
-  edge('relay-2025','habitat-2025','В ответ на сигнал Земля просит открыть жилой отсек')
+  edge('relay-2025','habitat-2025','В ответ на сигнал Земля просит открыть жилой отсек'),
+  edge('habitat-2025','archive-1998','Письмо из жилого модуля приводит Яна к архиву'),
+  edge('archive-1998','canal-1968','Штамп Северного канала подсказывает год на Семейных часах'),
+  edge('canal-1968','return-1998','Капсула остаётся над уровнем воды до возвращения'),
+  edge('return-1998','voices-2025','Ян привозит Лире голоса Северного канала')
 ];
 export const related = id=>links.filter(link=>link.from===id||link.to===id);
 const familyOrder = ['separation','program','selena-home','lira','lira-relay','orian-home','yan','yan-duct','relay-2025','habitat-2025'];
@@ -112,7 +119,9 @@ export function mapProgress(profile) {
   items.set('light-past',!found?'locked':light.braced?'done':'ready');
   items.set('light-future',!found?'locked':light.signaled?'done':'ready');
   for (const id of familyOrder) items.set(id,found?familySceneStatus(family,id):'locked');
-  const next = found ? familyOrder.find(id=>items.get(id)==='ready')??'habitat-2025'
+  const letter = letterRun(profile);
+  for (const {id} of letterScenes) items.set(id,letterStatus(letter,id));
+  const next = found ? familyOrder.find(id=>items.get(id)==='ready')??letterNext(letter)
     : earth[Math.min(stopped,earth.length-1)].id;
   return {items,next};
 }

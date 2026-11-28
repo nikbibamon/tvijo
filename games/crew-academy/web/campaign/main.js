@@ -13,6 +13,8 @@ import {mountRouteMap} from './route-view.js';
 import {calls,canOpenFamily,familyPaths,familySceneStatus,pathAwards} from './family-paths.js';
 import {contactComplete,ductsReady,relayAwards} from './family-relay.js';
 import {habitatAwards} from './habitat.js';
+import {letterAwards,letterNext,letterRun,letterScenes,letterStatus} from './letter-adventure.js';
+import {mountLetter} from './letter-view.js';
 import {mountFamilyPaths} from './family-view.js';
 
 const el = id=>document.getElementById('camp-'+id);
@@ -34,6 +36,8 @@ function target(value) {
   const royal = /^#stories\/(origin|bridge)$/.exec(hash);
   if (royal) return {screen:'stories',hash,chapter:royal[1]};
   if (hash==='#routes'||hash.startsWith('#routes/')) return {screen:'routes',hash,node:hash.slice(8)};
+  const letter = letterScenes.find(scene=>scene.play===hash);
+  if (letter) return {screen:'letter',hash,letter:letter.id};
   const path = /^#(family|selena-home|orian-home|lira|yan|lira-relay|yan-duct|program|relay-2025|habitat-2025)$/.exec(hash);
   if (path) return {screen:'paths',hash,path:path[1]};
   if (hash==='#training' || /^#training\/(?:ice|wire|post|flight|duel)$/.test(hash)) return {screen:'training',hash};
@@ -56,6 +60,9 @@ function inventory(run) {
     if (contactComplete(family.relay)) stash.push(relayAwards.contact);
     if (family.habitat.wins.length) stash.push(habitatAwards.key);
     if (family.habitat.wins.includes('service')) stash.push(habitatAwards.record);
+    const letter = letterRun(state);
+    if (letter.met) stash.push(letterAwards.letter);
+    if (letter.recovered) stash.push(letterAwards.capsule);
   }
   const story = model(state.chronicles);
   const chapters = story.generated ? ['origin','bridge','generated'] : ['origin','bridge'];
@@ -117,7 +124,12 @@ function renderAtlas() {
   el('training-summary').textContent = training ? training+' / 5 заданий освоено' : 'Пять коротких вылазок';
   const resume = el('continue');
   const family = familyPaths(state.familyPaths);
-  const finishedPath = saved.screen==='paths' && (!unlocked || familySceneStatus(family,saved.path)!=='ready');
+  const letter = letterRun(state);
+  el('letter-card').href = sceneById(letterNext(letter)).play;
+  el('letter-summary').textContent = !letter.available?'Откроется после «Спящего модуля».':
+    letter.shared?'Голоса сохранены на орбите.':'Знакомство у канала и расследование в трёх эпохах.';
+  const finishedPath = saved.screen==='paths' && (!unlocked || familySceneStatus(family,saved.path)!=='ready') ||
+    saved.screen==='letter' && letterStatus(letter,saved.letter)!=='ready';
   if (finishedPath || ['atlas','journey'].includes(saved.screen) || saved.screen==='lighthouse' && (light.signaled || !unlocked)) {
     resume.href = sceneById(mapProgress(state).next).play;
   } else resume.href = saved.hash;
@@ -166,6 +178,7 @@ async function route() {
   if (screen==='lighthouse') showLighthouse();
   if (screen==='routes') showRoutes(view.node);
   if (screen==='paths') showPaths(view.path);
+  if (screen==='letter') showLetter(view.letter);
   const load = modules[screen];
   if (load) {
     try {
@@ -194,6 +207,7 @@ async function route() {
   }
   const family = familyPaths(state.familyPaths);
   const canResume = screen==='paths' ? canOpenFamily(state) && familySceneStatus(family,view.path)!=='locked'
+    : screen==='letter' ? letterStatus(letterRun(state),view.letter)!=='locked'
     : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes'].includes(screen);
   if (canResume && state.campaignScreen!==view.hash) {
     void write(profile=>{profile.campaignScreen = view.hash;});
@@ -204,6 +218,7 @@ mountRiverChapter(()=>openEnding('river'));
 const showLighthouse = mountLighthouse(()=>openEnding('lighthouse'));
 const showRoutes = mountRouteMap();
 const showPaths = mountFamilyPaths();
+const showLetter = mountLetter();
 bus.addEventListener('change',()=>{
   renderAtlas();
   if (screen==='routes' && document.activeElement===document.body) showRoutes(target(location.hash).node);

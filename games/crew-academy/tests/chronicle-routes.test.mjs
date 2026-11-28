@@ -6,6 +6,7 @@ import {calls,canLaunch,engine,familyPaths,pathAction} from '../web/campaign/fam
 import {antennas,cells,ducts,matchesBearing,relayCell,sector} from '../web/campaign/family-relay.js';
 import {flight} from '../web/playground/flight.js';
 import {openPassages} from '../web/campaign/habitat.js';
+import {letterAction,letterRun,letterStatus} from '../web/campaign/letter-adventure.js';
 import {wirePlan} from '../web/playground/wire.js';
 
 const settledRiver = ()=>({balance:100,riverChronicle:{v:1,step:scenes.length-1,choiceCount:1,cleared:true}});
@@ -23,7 +24,7 @@ function engineReady(profile) {
 
 test('route graph references real scenes and keeps the 2041 excursion off the family-to-2025 branch',()=>{
   assert.equal(new Set(nodes.map(node=>node.id)).size,nodes.length);
-  assert.equal(nodes.length,23);
+  assert.equal(nodes.length,27);
   assert.deepEqual(nodes.filter(node=>node.slice==='earth'&&!node.detour).map(node=>node.id),scenes.map(scene=>scene.id));
   for (const {from,to,reason} of links) {
     assert.ok(sceneById(from),from);
@@ -33,7 +34,8 @@ test('route graph references real scenes and keeps the 2041 excursion off the fa
   assert.deepEqual(related('program').filter(x=>x.to==='program').map(x=>x.from).sort(),['lira','yan']);
   assert.deepEqual(related('relay-2025').filter(x=>x.to==='relay-2025').map(x=>x.from).sort(),
     ['lira-relay','program','yan-duct']);
-  assert.deepEqual(related('habitat-2025').map(x=>x.from),['relay-2025']);
+  assert.deepEqual(related('habitat-2025').filter(x=>x.to==='habitat-2025').map(x=>x.from),['relay-2025']);
+  assert.deepEqual(related('archive-1998').filter(x=>x.to==='archive-1998').map(x=>x.from),['habitat-2025']);
   assert.deepEqual(related('separation').filter(x=>x.to==='separation').map(x=>x.from),['vault']);
   assert.ok(related('vault').some(x=>x.to==='light-future'));
   assert.equal(mapProgress({}).next,'museum');
@@ -182,6 +184,58 @@ test('v33 saves open the habitat after contact and both routes can be replayed w
   act('latch');
   act('lamp');
   assert.equal(act('enter-service').entry,null);
+});
+
+test('the optional letter branch preserves clues, refuses premature jumps, and carries the past into 1998 and orbit',()=>{
+  const profile = settledRiver();
+  const act = (id,input)=>letterAction(profile,id,input);
+  const reload = ()=>{profile.yanLetter = JSON.parse(JSON.stringify(profile.yanLetter));};
+  const start = 'archive-1998', canal = 'canal-1968', back = 'return-1998', orbit = 'voices-2025';
+  assert.equal(letterStatus(letterRun(profile),start),'locked');
+  assert.equal(act(start,'meet').entry,undefined);
+  change(profile,'read');
+  callsReady(profile);
+  engineReady(profile);
+  land(profile);
+  replyLira(profile);
+  replyYan(profile);
+  for (const input of [relayCell,'lower','upper','send']) relay(profile,'relay-2025',input);
+  for (const input of ['scan','main','enter-main']) change(profile,'habitat',{input});
+  assert.equal(mapProgress(profile).next,start);
+  assert.equal(letterStatus(letterRun(profile),canal),'locked');
+  assert.equal(act(canal,'survey').run.surveyed,false);
+  assert.match(act(start,'meet').entry,/познакомился с Элиной/);
+  assert.equal(act(start,'meet').entry,undefined);
+  assert.equal(act(start,'ledger').run.clues.length,1);
+  reload();
+  assert.deepEqual(letterRun(profile).clues,['ledger']);
+  assert.equal(act(start,'canal').run.decoded,false);
+  assert.equal(act(start,'seal').run.clues.length,2);
+  assert.equal(act(start,'tower').motion,'wrong');
+  assert.equal(act(start,'canal').run.decoded,true);
+  assert.equal(mapProgress(profile).next,canal);
+
+  assert.equal(act(canal,'survey').run.surveyed,true);
+  assert.equal(act(canal,'low').run.route,'low');
+  assert.equal(act(canal,'send').motion,'return');
+  assert.equal(act(back,'recover').run.recovered,false);
+  assert.equal(act(canal,'undo').run.route,null);
+  assert.equal(act(canal,'high').run.route,'high');
+  reload();
+  assert.equal(letterRun(profile).route,'high');
+  assert.match(act(canal,'send').entry,/капсулу в сухой ящик/);
+  assert.equal(act(canal,'send').entry,undefined);
+  assert.equal(mapProgress(profile).next,back);
+  assert.match(act(back,'recover').entry,/договорились о свидании/);
+  assert.equal(act(back,'recover').entry,undefined);
+  assert.equal(mapProgress(profile).next,orbit);
+  assert.match(act(orbit,'share').entry,/голоса Северного канала сохранены/);
+  reload();
+  assert.equal(letterRun(profile).shared,true);
+  assert.equal(act(orbit,'share').entry,undefined);
+  assert.ok([start,canal,back,orbit].every(id=>mapProgress(profile).items.get(id)==='done'));
+  change(profile,'habitat',{input:'replay'});
+  assert.equal(letterRun(profile).shared,true);
 });
 
 test('the two family branches can be played in either order and grant both distinct prerequisites',()=>{

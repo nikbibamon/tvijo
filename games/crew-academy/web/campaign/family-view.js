@@ -197,7 +197,8 @@ export function mountFamilyPaths() {
     }
     const replay = habitat.wins.length===1?'Попробовать другой путь':'Вернуться к схеме';
     setTask('Жилой модуль открыт',habitatRoutes(habitat,motion),reward(habitatAwards.key),line,
-      control(replay,'replay',()=>action('replay')),link('#routes/habitat-2025','К карте программы 2025','camp-primary'));
+      link('#letter/1998','Открыть «Письмо без даты»','camp-primary'),
+      control(replay,'replay',()=>action('replay')),link('#routes/habitat-2025','К карте программы 2025'));
   }
 
   function signal() {
