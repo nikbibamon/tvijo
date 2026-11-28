@@ -1,8 +1,10 @@
 import {bus,note,state,write} from '../tvijoService.js';
 import {button,element,showBoard} from '../playground/boards.js';
 import {wire} from '../playground/wire.js';
-import {calls,canLaunch,canOpenFamily,engine,familyPaths,pathAction} from './family-paths.js';
+import {calls,canLaunch,canOpenFamily,engine,familyPaths,familySceneStatus,pathAction} from './family-paths.js';
+import {relayAwards} from './family-relay.js';
 import {sceneById} from './chronicle-routes.js';
+import {echoMap,stationConsole,workshopFlight} from './relay-view.js';
 
 const el = id=>document.getElementById('path-'+id);
 const control = (label,key,act,style='')=>button(label,key,act,'camp-button '+style);
@@ -14,6 +16,19 @@ const link = (href,label,style='')=>{
 const levels = ['тихий','средний','сильный'];
 const positions = {'-2':'2 деления вверх','-1':'1 деление вверх',0:'на линии',1:'1 деление вниз',2:'2 деления вниз'};
 const directions = {ArrowUp:'up',ArrowDown:'down',ArrowRight:'ahead'};
+const flightDirections = {...directions,ArrowRight:'right',ArrowLeft:'left'};
+const homes = {
+  'selena-home':{
+    actor:'Селена',title:'Вечер у приёмника',action:'Открыть тетрадь',
+    line:'Один и тот же сигнал идёт до двух антенн разное время. Отметь на карте, где сходятся оба замера.',
+    first:'lira',next:'lira-relay',firstLabel:'К заданию с позывным',nextLabel:'К карте эха'
+  },
+  'orian-home':{
+    actor:'Ориан',title:'Фонарь после ужина',action:'Приготовить фонарь',
+    line:'Я подержу фонарь у настила. Попроси Самолётика заглянуть за решётку, там два переключателя.',
+    first:'yan',next:'yan-duct',firstLabel:'К сборке модуля тяги',nextLabel:'К воздушному обходу'
+  }
+};
 
 function wave(values) {
   const trace = element('span','path-wave');
@@ -66,7 +81,7 @@ export function mountFamilyPaths() {
       if (view!==mode || root.hidden) return;
       run = changed.run;
       message = changed.message??'';
-      render(type==='dock'?before:null);
+      render(type==='dock'?before:null,changed.motion);
     } catch {
       el('status').textContent = 'Ход не сохранился. Попробуй ещё раз.';
     } finally {busy = false;}
@@ -74,30 +89,96 @@ export function mountFamilyPaths() {
 
   function setTask(text,...items) {
     el('goal').textContent = text;
-    gameplay.replaceChildren(...items);
+    gameplay.replaceChildren(...items.filter(Boolean));
   }
 
   function twoHomes() {
-    const intro = element('p','path-intro','После экспедиции Ориан и Селена расстаются. Оба вступают в новые браки. У каждого дома появляются свои семейные истории.');
     if (!run.opened) {
-      setTask('Два дома',intro,control('Открыть пути Лиры и Яна','open',()=>act('read'),'camp-primary'));
+      setTask('Открой семейные истории',control('Открыть пути Лиры и Яна','open',()=>act('read'),'camp-primary'));
       return;
     }
     const paths = element('div','path-pair');
     for (const [id,name,text] of [
-      ['lira','Лира','В семье Селены рождается Лира. Её первое увлечение — сигналы из старых тетрадей.'],
-      ['yan','Ян','В семье Ориана рождается Ян. Он начинает с починки пульта в отцовской мастерской.']
+      ['selena-home','Лира','В семье Селены рождается Лира. Она учится слушать старый приёмник.'],
+      ['orian-home','Ян','В семье Ориана рождается Ян. Он помогает в домашней мастерской.']
     ]) {
       const card = element('article','path-branch');
-      card.append(element('h3','',name),element('p','',text),link('#'+id,'Играть за '+(id==='lira'?'Лиру':'Яна')));
+      card.append(element('h3','',name),element('p','',text),link('#'+id,id==='selena-home'?'В дом Селены':'В дом Ориана'));
       paths.append(card);
     }
     setTask('Выбери, с кого начать',paths,link('#routes/separation','Связи на карте'));
   }
 
+  const relayInput = input=>act('relay',{scene:mode,input});
+
+  function homeScene(home) {
+    const {title,actor,line,action,first,next,firstLabel,nextLabel} = homes[home];
+    const read = familySceneStatus(run,home)==='done';
+    const firstDone = familySceneStatus(run,first)==='done';
+    const speech = element('blockquote','path-dialogue');
+    speech.append(element('strong','',actor),element('p','','«'+line+'»'));
+    const nextAction = read ? link('#'+(firstDone?next:first),firstDone?nextLabel:firstLabel,'camp-primary')
+      : control(action,'remember',()=>relayInput('remember'),'camp-primary');
+    setTask(title,speech,nextAction,link('#family','К выбору дома'));
+  }
+
+  function branchLink(home, style='') {
+    const {first,next,firstLabel,nextLabel} = homes[home];
+    if (familySceneStatus(run,home)!=='done') {
+      return link('#'+home,home==='selena-home'?'В дом Селены':'В дом Ориана',style);
+    }
+    if (familySceneStatus(run,first)!=='done') return link('#'+first,firstLabel,style);
+    if (familySceneStatus(run,next)!=='done') return link('#'+next,nextLabel,style);
+    return null;
+  }
+
+  function firstAward(title, home, otherHome) {
+    const departure = canLaunch(run) && run.dock.result!=='landed';
+    const own = branchLink(home,departure?'':'camp-primary');
+    const other = branchLink(otherHome,departure||own?'':'camp-primary');
+    const mission = departure ? link('#program','К стыковке 2025','camp-primary') :
+      !own && !other ? link('#relay-2025','К связи с Землёй','camp-primary') : null;
+    setTask(title,mission,own,other);
+  }
+
+  function reward(award) {
+    const card = element('div','path-award');
+    card.append(element('span','','Награда в рюкзаке'),element('strong','',award.name),element('p','',award.detail));
+    return card;
+  }
+
+  function nextRelay(otherHome) {
+    return branchLink(otherHome,'camp-primary') ??
+      (run.dock.result==='landed'?link('#relay-2025','К связи с Землёй','camp-primary')
+        :link('#program','К стыковке 2025','camp-primary'));
+  }
+
+  function relayStage(stage,motion) {
+    const status = familySceneStatus(run,stage);
+    if (stage==='lira-relay' || stage==='yan-duct') {
+      const listening = stage==='lira-relay';
+      if (status==='locked') {
+        setTask('Пройди семейный маршрут',branchLink(listening?'selena-home':'orian-home','camp-primary'));
+      } else if (status==='done') {
+        setTask(listening?'Ретранслятор найден':'Каналы проверены',reward(listening?relayAwards.fix:relayAwards.ducts),
+          nextRelay(listening?'orian-home':'selena-home'),link('#routes/'+stage,'К карте хроник'));
+      } else if (listening) setTask(...echoMap(run.relay,relayInput));
+      else setTask(...workshopFlight(run.relay.plane,relayInput,motion,hint=>{el('status').textContent = hint;}));
+      return;
+    }
+    if (status==='locked') {
+      setTask('Подготовься к выходу на связь',
+        run.dock.result!=='landed'?link('#program','К первой стыковке','camp-primary'):null,
+        branchLink('selena-home'),branchLink('orian-home'));
+    } else if (status==='done') {
+      setTask('Связь с Землёй восстановлена',reward(relayAwards.contact),
+        link('#routes/relay-2025','К карте программы 2025','camp-primary'));
+    } else setTask(...stationConsole(run.relay.contact,relayInput));
+  }
+
   function signal() {
     if (run.call===calls.length) {
-      setTask('Позывной Лиры в рюкзаке',link(canLaunch(run)?'#program':'#yan',canLaunch(run)?'К стыковке 2025':'К заданию Яна','camp-primary'));
+      firstAward('Позывной Лиры в рюкзаке','selena-home','orian-home');
       return;
     }
     const {sample,channels} = calls[run.call];
@@ -118,7 +199,7 @@ export function mountFamilyPaths() {
 
   function mechanics() {
     if (run.powered) {
-      setTask('Модуль тяги Яна в рюкзаке',link(canLaunch(run)?'#program':'#lira',canLaunch(run)?'К стыковке 2025':'К заданию Лиры','camp-primary'));
+      firstAward('Модуль тяги Яна в рюкзаке','orian-home','selena-home');
       return;
     }
     const board = showBoard('wire',engine,{rotations:run.turns},cell=>act('turn',{cell}));
@@ -141,7 +222,7 @@ export function mountFamilyPaths() {
     const board = dockingBoard(dock,before);
     if (dock.result==='landed') {
       setTask('Стыковка завершена',board,element('p','path-telemetry','Знак экипажа 2025 теперь в рюкзаке.'),
-        link('#routes/program','К карте хроник','camp-primary'));
+        link('#relay-2025','К связи с Землёй','camp-primary'),link('#routes/program','К карте хроник'));
       return;
     }
     const data = element('p','path-telemetry','Расстояние '+dock.distance+' · '+positions[dock.drift]+' · скорость '+dock.speed);
@@ -161,9 +242,10 @@ export function mountFamilyPaths() {
       control('Импульс вперёд','ahead',()=>act('dock',{input:'ahead'}),'camp-primary'));
   }
 
-  function render(before) {
+  function render(before,motion) {
     const node = sceneById(mode==='family'?'separation':mode);
     const focused = gameplay.contains(document.activeElement)?document.activeElement.dataset.control:null;
+    root.dataset.path = mode;
     el('title').textContent = mode==='family'?'Два дома':node.title;
     el('when').textContent = node.when;
     el('image').src = node.image;
@@ -178,9 +260,11 @@ export function mountFamilyPaths() {
       setTask('Открой обе семейные истории',link('#family','Открыть «Два дома»','camp-primary'));
     } else {
       if (mode==='family') twoHomes();
+      if (Object.hasOwn(homes,mode)) homeScene(mode);
       if (mode==='lira') signal();
       if (mode==='yan') mechanics();
       if (mode==='program') launch(before);
+      if (['lira-relay','yan-duct','relay-2025'].includes(mode)) relayStage(mode,motion);
     }
     el('status').textContent = message;
     if (focused!==null) {
@@ -190,10 +274,14 @@ export function mountFamilyPaths() {
   }
 
   root.addEventListener('keydown',event=>{
-    if (root.hidden || mode!=='program' || !canLaunch(run) ||
-      !Object.hasOwn(directions,event.key) || event.ctrlKey || event.altKey || event.metaKey) return;
-    event.preventDefault();
-    void act('dock',{input:directions[event.key]});
+    if (root.hidden || familySceneStatus(run,mode)!=='ready' || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (mode==='program' && Object.hasOwn(directions,event.key)) {
+      event.preventDefault();
+      void act('dock',{input:directions[event.key]});
+    } else if (mode==='yan-duct' && Object.hasOwn(flightDirections,event.key)) {
+      event.preventDefault();
+      void relayInput(flightDirections[event.key]);
+    }
   });
   bus.addEventListener('change',()=>{
     if (busy || root.hidden) return;

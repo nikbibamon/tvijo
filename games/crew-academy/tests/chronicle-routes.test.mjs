@@ -3,6 +3,8 @@ import {strict as assert} from 'node:assert';
 import {scenes} from '../web/campaign/river-story.js';
 import {links,mapProgress,nodes,related,sceneById} from '../web/campaign/chronicle-routes.js';
 import {calls,canLaunch,engine,familyPaths,pathAction} from '../web/campaign/family-paths.js';
+import {antennas,cells,ducts,matchesBearing,relayCell,sector} from '../web/campaign/family-relay.js';
+import {flight} from '../web/playground/flight.js';
 import {wirePlan} from '../web/playground/wire.js';
 
 const settledRiver = ()=>({balance:100,riverChronicle:{v:1,step:scenes.length-1,choiceCount:1,cleared:true}});
@@ -20,18 +22,116 @@ function engineReady(profile) {
 
 test('route graph references real scenes and keeps the 2041 excursion off the family-to-2025 branch',()=>{
   assert.equal(new Set(nodes.map(node=>node.id)).size,nodes.length);
+  assert.equal(nodes.length,22);
   assert.deepEqual(nodes.filter(node=>node.slice==='earth'&&!node.detour).map(node=>node.id),scenes.map(scene=>scene.id));
   for (const {from,to,reason} of links) {
     assert.ok(sceneById(from),from);
     assert.ok(sceneById(to),to);
     assert.ok(reason);
   }
-  assert.deepEqual(related('program').map(x=>x.from).sort(),['lira','yan']);
+  assert.deepEqual(related('program').filter(x=>x.to==='program').map(x=>x.from).sort(),['lira','yan']);
+  assert.deepEqual(related('relay-2025').filter(x=>x.to==='relay-2025').map(x=>x.from).sort(),
+    ['lira-relay','program','yan-duct']);
   assert.deepEqual(related('separation').filter(x=>x.to==='separation').map(x=>x.from),['vault']);
   assert.ok(related('vault').some(x=>x.to==='light-future'));
   assert.equal(mapProgress({}).next,'museum');
   assert.equal(mapProgress({}).items.get('separation'),'locked');
   assert.equal(mapProgress(settledRiver()).next,'separation');
+});
+
+const relay = (profile,scene,input)=>change(profile,'relay',{scene,input});
+
+function replyLira(profile) {
+  relay(profile,'selena-home','remember');
+  assert.equal(relay(profile,'lira-relay','east').run.relay.bearings,0);
+  assert.equal(relay(profile,'lira-relay','west').run.relay.bearings,1);
+  profile.familyPaths = JSON.parse(JSON.stringify(profile.familyPaths));
+  assert.equal(relay(profile,'lira-relay','east').run.relay.bearings,2);
+  assert.equal(relay(profile,'lira-relay',0).run.relay.fix,false);
+  assert.match(relay(profile,'lira-relay',relayCell).entry,/Координаты в рюкзаке/);
+  assert.equal(relay(profile,'lira-relay',relayCell).entry,undefined);
+}
+
+function replyYan(profile) {
+  relay(profile,'orian-home','remember');
+  assert.equal(relay(profile,'yan-duct','up').run.relay.plane.position,13);
+  assert.equal(relay(profile,'yan-duct','up').run.relay.plane.position,4);
+  assert.deepEqual(relay(profile,'yan-duct','activate').run.relay.plane.lit,[4]);
+  profile.familyPaths = JSON.parse(JSON.stringify(profile.familyPaths));
+  let run = familyPaths(profile.familyPaths);
+  assert.equal(run.relay.plane.position,4);
+  assert.deepEqual(run.relay.plane.lit,[4]);
+  for (const direction of ['down','down','right','right','down','down','right']) {
+    run = relay(profile,'yan-duct',direction).run;
+  }
+  assert.equal(run.relay.plane.position,43);
+  assert.match(relay(profile,'yan-duct','activate').entry,/Схема обхода Яна/);
+  assert.equal(relay(profile,'yan-duct','activate').entry,undefined);
+}
+
+function land(profile) {
+  for (const input of ['up','up','ahead','ahead','brake','ahead','ahead']) dock(profile,input);
+}
+
+test('the echo bearings intersect in one sector and the hatch is only passable by the plane',()=>{
+  assert.deepEqual(cells.filter(cell=>antennas.every(antenna=>matchesBearing(cell,antenna))),[relayCell]);
+  assert.equal(sector(relayCell),'В2');
+  const initial = flight.start(ducts);
+  assert.ok(flight.move(ducts,initial,'up','plane').state);
+  assert.equal(flight.move(ducts,initial,'up','yan').state,undefined);
+  assert.equal(flight.move(ducts,{...initial,position:4},'activate','yan').state,undefined);
+});
+
+test('both new branches can be played first and the station requires docking and applies both results',()=>{
+  for (const [first,last] of [[replyLira,replyYan],[replyYan,replyLira]]) {
+    const profile = settledRiver();
+    change(profile,'read');
+    assert.equal(mapProgress(profile).items.get('selena-home'),'ready');
+    assert.equal(mapProgress(profile).items.get('lira-relay'),'locked');
+    callsReady(profile);
+    engineReady(profile);
+    assert.equal(relay(profile,'lira-relay','west').run.relay.bearings,0);
+    first(profile);
+    assert.equal(mapProgress(profile).items.get('relay-2025'),'locked');
+    last(profile);
+    assert.equal(mapProgress(profile).items.get('lira-relay'),'done');
+    assert.equal(mapProgress(profile).items.get('yan-duct'),'done');
+    assert.equal(relay(profile,'relay-2025',relayCell).run.relay.contact,0);
+    land(profile);
+    assert.equal(mapProgress(profile).items.get('relay-2025'),'ready');
+
+    assert.equal(relay(profile,'relay-2025','send').run.relay.contact,0);
+    assert.equal(relay(profile,'relay-2025',4).run.relay.contact,0);
+    assert.equal(relay(profile,'relay-2025',relayCell).run.relay.contact,1);
+    assert.equal(relay(profile,'relay-2025','upper').run.relay.contact,1);
+    assert.equal(relay(profile,'relay-2025','lower').run.relay.contact,2);
+    profile.familyPaths = JSON.parse(JSON.stringify(profile.familyPaths));
+    assert.equal(familyPaths(profile.familyPaths).relay.contact,2);
+    assert.equal(relay(profile,'relay-2025','upper').run.relay.contact,3);
+    assert.match(relay(profile,'relay-2025','send').entry,/восстановили связь с Землёй/);
+    assert.equal(relay(profile,'relay-2025','send').entry,undefined);
+    assert.equal(mapProgress(profile).items.get('relay-2025'),'done');
+    assert.equal(profile.balance,100);
+  }
+});
+
+test('v32 saves retain docking and get two unopened home scenes',()=>{
+  const profile = settledRiver();
+  change(profile,'read');
+  callsReady(profile);
+  engineReady(profile);
+  land(profile);
+  delete profile.familyPaths.relay;
+  const run = familyPaths(profile.familyPaths);
+  assert.equal(run.dock.result,'landed');
+  assert.equal(run.call,calls.length);
+  assert.equal(run.powered,true);
+  const progress = mapProgress(profile);
+  assert.equal(progress.next,'selena-home');
+  assert.equal(progress.items.get('program'),'done');
+  assert.equal(progress.items.get('selena-home'),'ready');
+  assert.equal(progress.items.get('orian-home'),'ready');
+  assert.equal(progress.items.get('relay-2025'),'locked');
 });
 
 test('the two family branches can be played in either order and grant both distinct prerequisites',()=>{

@@ -3,7 +3,8 @@ import {model,movieUnlocked} from '../chronicles/progress.js';
 import {scenes} from './river-story.js';
 import {clearedStops,finished,riverState} from './river-progress.js';
 import {eras as lighthouseEras,restoreLighthouse} from './lighthouse.js';
-import {calls,canLaunch,familyPaths} from './family-paths.js';
+import {familyPaths,familySceneStatus} from './family-paths.js';
+import {relayAwards} from './family-relay.js';
 
 export const slices = [
   {id:'centaur',name:'Центавр',caption:'Царская семья'},
@@ -39,21 +40,31 @@ export const nodes = [
   {id:'separation',slice:'family',title:'Расставание',when:'Земная семейная линия',image:art('two-homes'),
     summary:'После экспедиции Ориан и Селена выбирают разные дороги. У каждого начинается своя семейная история.',
     mechanic:'Открыть две семейные ветки.',play:'#family'},
-  {id:'selena-home',slice:'family',title:'Семья Селены',when:'Линия Селены',image:art('two-homes'),portrait:art('selena'),
-    summary:'Селена вступает в новый брак. Лира начинает изучать сигналы по её тетрадям.',
-    mechanic:'Семейное воспоминание открывает лабораторию Лиры.',play:'#family'},
-  {id:'orian-home',slice:'family',title:'Семья Ориана',when:'Линия Ориана',image:art('two-homes'),portrait:art('orian'),
-    summary:'У Ориана новый брак и свой дом. Ян проводит первые опыты в его мастерской.',
-    mechanic:'Семейное воспоминание открывает мастерскую Яна.',play:'#family'},
+  {id:'selena-home',slice:'family',title:'Семья Селены',when:'Дом Селены · вечер',image:art('signal-room'),portrait:art('selena'),
+    summary:'Селена ставит чашку чая рядом с приёмником. Лира ловит одно и то же эхо с двух антенн.',
+    mechanic:'Открыть тетрадь Селены и прочитать её наблюдение.',play:'#selena-home'},
+  {id:'orian-home',slice:'family',title:'Семья Ориана',when:'Дом Ориана · после ужина',image:art('engine-room'),portrait:art('orian'),
+    summary:'За ужином в доме гаснет свет. Ян берёт фонарь и идёт с Орианом к ремонтному настилу.',
+    mechanic:'Приготовить фонарь для Самолётика.',play:'#orian-home'},
   {id:'lira',slice:'family',title:'Лира · сигналы',when:'Путь Лиры',image:art('signal-room'),portrait:'./art/crew/daughter.webp',
     summary:'Лира учится различать импульсы и восстанавливает позывной станции.',
     mechanic:'Сверить два рисунка сигнала с образцами.',play:'#lira'},
   {id:'yan',slice:'family',title:'Ян · инженерия',when:'Путь Яна',image:art('engine-room'),portrait:'./art/crew/son.webp',
     summary:'Ян изучает схемы и готовит двигатель к точным манёврам.',
     mechanic:'Повернуть три контакта и запитать модуль тяги.',play:'#yan'},
+  {id:'lira-relay',slice:'family',title:'Лира · карта эха',when:'Путь Лиры',image:art('signal-room'),portrait:'./art/crew/daughter.webp',
+    summary:'Лира поднимает записи Селены и ищет ретранслятор для связи с орбитой.',
+    mechanic:'Снять два пеленга и выбрать сектор, где сходятся их метки.',find:relayAwards.fix.name,play:'#lira-relay'},
+  {id:'yan-duct',slice:'family',title:'Ян · воздушный обход',when:'Путь Яна',image:art('engine-room'),portrait:'./art/crew/son.webp',
+    summary:'Ян остаётся на настиле, пока Самолётик проверяет контакты внутри двух узких каналов.',
+    mechanic:'Пролететь через верхний и нижний люки. Включить оба переключателя.',find:relayAwards.ducts.name,play:'#yan-duct'},
   {id:'program',slice:'space',title:'Первая стыковка',when:'Космическая программа · 2025',image:art('orbital-2025'),
     summary:'Позывной Лиры даёт связь со станцией. Модуль Яна позволяет сбавить скорость перед кольцом.',
-    mechanic:'Совместить капсулу с линией подхода и провести стыковку.',play:'#program'}
+    mechanic:'Совместить капсулу с линией подхода и провести стыковку.',play:'#program'},
+  {id:'relay-2025',slice:'space',title:'Связь с Землёй',when:'Космическая программа · 2025',image:art('orbital-2025'),
+    summary:'После стыковки Лира и Ян входят в станцию. Центр управления ждёт подтверждения, но антенна и её питание отключены.',
+    mechanic:'Повернуть антенну по координатам Лиры, подключить каналы по схеме Яна и передать сигнал.',
+    find:relayAwards.contact.name,play:'#relay-2025'}
 ];
 const index = new Map(nodes.map(node=>[node.id,node]));
 export const sceneById = id=>index.get(id);
@@ -73,9 +84,15 @@ export const links = [
   edge('selena-home','lira','Тетради Селены ведут Лиру к сигналам'),
   edge('orian-home','yan','Мастерская помогает Яну стать инженером'),
   edge('lira','program','Позывной для связи со станцией'),
-  edge('yan','program','Тяга для манёвра у причала')
+  edge('yan','program','Тяга для манёвра у причала'),
+  edge('lira','lira-relay','Позывной помогает найти нужный ретранслятор'),
+  edge('yan','yan-duct','Модуль тяги питает Самолётика в каналах'),
+  edge('program','relay-2025','После стыковки открыт вход в станцию'),
+  edge('lira-relay','relay-2025','Координаты определяют положение антенны'),
+  edge('yan-duct','relay-2025','Схема определяет порядок питания')
 ];
 export const related = id=>links.filter(link=>link.from===id||link.to===id);
+const familyOrder = ['separation','program','selena-home','lira','lira-relay','orian-home','yan','yan-duct','relay-2025'];
 
 export function mapProgress(profile) {
   const river = riverState(profile.riverChronicle);
@@ -88,13 +105,8 @@ export function mapProgress(profile) {
   earth.forEach((node,i)=>items.set(node.id,i<stopped?'done':i===river.step?'ready':'locked'));
   items.set('light-past',!found?'locked':light.braced?'done':'ready');
   items.set('light-future',!found?'locked':light.signaled?'done':'ready');
-  for (const id of ['separation','selena-home','orian-home']) items.set(id,!found?'locked':family.opened?'done':'ready');
-  items.set('lira',!family.opened?'locked':family.call===calls.length?'done':'ready');
-  items.set('yan',!family.opened?'locked':family.powered?'done':'ready');
-  items.set('program',!canLaunch(family)?'locked':family.dock.result==='landed'?'done':'ready');
-  return {
-    items,
-    next:!found?earth[Math.min(stopped,earth.length-1)].id:!family.opened?'separation':
-      family.call<calls.length?'lira':!family.powered?'yan':'program'
-  };
+  for (const id of familyOrder) items.set(id,found?familySceneStatus(family,id):'locked');
+  const next = found ? familyOrder.find(id=>items.get(id)==='ready')??'relay-2025'
+    : earth[Math.min(stopped,earth.length-1)].id;
+  return {items,next};
 }

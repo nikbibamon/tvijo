@@ -10,7 +10,8 @@ import {chart,lens,lighthouseAvailable,lighthouseFilm,lighthouseTitle,restoreLig
 import {mountLighthouse} from './lighthouse-view.js';
 import {mapProgress,sceneById} from './chronicle-routes.js';
 import {mountRouteMap} from './route-view.js';
-import {calls,canLaunch,canOpenFamily,familyPaths,pathAwards} from './family-paths.js';
+import {calls,canOpenFamily,familyPaths,familySceneStatus,pathAwards} from './family-paths.js';
+import {contactComplete,ductsReady,relayAwards} from './family-relay.js';
 import {mountFamilyPaths} from './family-view.js';
 
 const el = id=>document.getElementById('camp-'+id);
@@ -32,7 +33,7 @@ function target(value) {
   const royal = /^#stories\/(origin|bridge)$/.exec(hash);
   if (royal) return {screen:'stories',hash,chapter:royal[1]};
   if (hash==='#routes'||hash.startsWith('#routes/')) return {screen:'routes',hash,node:hash.slice(8)};
-  const path = /^#(family|lira|yan|program)$/.exec(hash);
+  const path = /^#(family|selena-home|orian-home|lira|yan|lira-relay|yan-duct|program|relay-2025)$/.exec(hash);
   if (path) return {screen:'paths',hash,path:path[1]};
   if (hash==='#training' || /^#training\/(?:ice|wire|post|flight|duel)$/.test(hash)) return {screen:'training',hash};
   const key = hash.slice(1);
@@ -49,6 +50,9 @@ function inventory(run) {
     if (family.call===calls.length) stash.push(pathAwards.call);
     if (family.powered) stash.push(pathAwards.drive);
     if (family.dock.result==='landed') stash.push(pathAwards.badge);
+    if (family.relay.fix) stash.push(relayAwards.fix);
+    if (ductsReady(family.relay.plane)) stash.push(relayAwards.ducts);
+    if (contactComplete(family.relay)) stash.push(relayAwards.contact);
   }
   const story = model(state.chronicles);
   const chapters = story.generated ? ['origin','bridge','generated'] : ['origin','bridge'];
@@ -109,7 +113,9 @@ function renderAtlas() {
   el('workshop-summary').textContent = blueprints ? blueprints+' / 3 чертежей готово' : 'Лестница к Семейным часам';
   el('training-summary').textContent = training ? training+' / 5 заданий освоено' : 'Пять коротких вылазок';
   const resume = el('continue');
-  if (['atlas','journey'].includes(saved.screen) || saved.screen==='lighthouse' && (light.signaled || !unlocked)) {
+  const family = familyPaths(state.familyPaths);
+  const finishedPath = saved.screen==='paths' && (!unlocked || familySceneStatus(family,saved.path)!=='ready');
+  if (finishedPath || ['atlas','journey'].includes(saved.screen) || saved.screen==='lighthouse' && (light.signaled || !unlocked)) {
     resume.href = sceneById(mapProgress(state).next).play;
   } else resume.href = saved.hash;
   resume.textContent = saved.screen!=='atlas' || found ? 'Продолжить игру' : 'Начать с музея';
@@ -184,8 +190,7 @@ async function route() {
     }
   }
   const family = familyPaths(state.familyPaths);
-  const canResume = screen==='paths' ? canOpenFamily(state) &&
-    (view.path==='family' || family.opened && (view.path!=='program' || canLaunch(family)))
+  const canResume = screen==='paths' ? canOpenFamily(state) && familySceneStatus(family,view.path)!=='locked'
     : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes'].includes(screen);
   if (canResume && state.campaignScreen!==view.hash) {
     void write(profile=>{profile.campaignScreen = view.hash;});

@@ -29,7 +29,7 @@ export function mountRouteMap() {
     lane.append(label);
     if (slice.id==='family') {
       const fork = element('div','route-fork');
-      for (const ids of [['selena-home','lira'],['orian-home','yan']]) {
+      for (const ids of [['selena-home','lira','lira-relay'],['orian-home','yan','yan-duct']]) {
         const branch = element('div','route-chain');
         branch.append(...ids.map(id=>routeLink(sceneById(id),progress)));
         fork.append(branch);
@@ -94,6 +94,7 @@ export function mountRouteMap() {
     play.href = selected.play;
     if (selected.play==='#journey') play.textContent = status==='locked'?'Продолжить экспедицию':'К главе «Чаша приливов»';
     else if (selected.play.startsWith('#stories/')) play.textContent = 'Начать или продолжить главу';
+    else if (status!=='locked' && selected.id.endsWith('-home')) play.textContent = 'Открыть домашнюю сцену';
     content.append(meta,identity,element('p','route-summary',selected.summary),
       element('p','route-mechanic',selected.mechanic));
     if (selected.find) content.append(element('p','route-find','Находка · '+selected.find));

@@ -1,4 +1,5 @@
 import {wireLayout,wire,power} from '../playground/wire.js';
+import {contactComplete,ductsReady,relayAction,restoreRelay} from './family-relay.js';
 import {finished,riverState} from './river-progress.js';
 
 export const pathAwards = {
@@ -34,12 +35,32 @@ export function familyPaths(raw) {
   const call = isInt(saved?.call,0,calls.length) ? saved.call : 0;
   const turns = engine.turns.map((initial,i)=>engine.modules[i]&&isInt(saved?.turns?.[i],0,3)?saved.turns[i]:initial);
   const powered = power(engine,turns).won;
-  const dock = restoreDock(call===calls.length&&powered ? saved?.dock : null);
-  return {v:1,opened,call,turns,powered,dock};
+  const callReady = call===calls.length;
+  const dock = restoreDock(callReady&&powered ? saved?.dock : null);
+  const relay = restoreRelay(saved?.relay,{opened,callReady,driveReady:powered,landed:dock.result==='landed'});
+  return {v:1,opened,call,turns,powered,dock,relay};
 }
 
 export const canOpenFamily = profile=>finished(riverState(profile.riverChronicle));
 export const canLaunch = run=>run.call===calls.length && run.powered;
+
+export function familySceneStatus(run, scene) {
+  const {homes,fix,plane} = run.relay;
+  const status = (open,done)=>done?'done':open?'ready':'locked';
+  switch (scene) {
+    case 'family':
+    case 'separation': return status(true,run.opened);
+    case 'selena-home': return status(run.opened,homes.selena);
+    case 'orian-home': return status(run.opened,homes.orian);
+    case 'lira': return status(run.opened,run.call===calls.length);
+    case 'yan': return status(run.opened,run.powered);
+    case 'program': return status(canLaunch(run),run.dock.result==='landed');
+    case 'lira-relay': return status(homes.selena && run.call===calls.length,fix);
+    case 'yan-duct': return status(homes.orian && run.powered,ductsReady(plane));
+    case 'relay-2025': return status(run.dock.result==='landed' && fix && ductsReady(plane),contactComplete(run.relay));
+    default: return 'locked';
+  }
+}
 
 export function pathAction(profile, action) {
   const run = familyPaths(profile.familyPaths);
@@ -54,6 +75,11 @@ export function pathAction(profile, action) {
       'Два дома · пути Лиры и Яна открыты.');
   }
   if (!run.opened) return reply('');
+  if (action.type==='relay' && familySceneStatus(run,action.scene)==='ready') {
+    const change = relayAction(run.relay,action.scene,action.input);
+    if (change.relay===run.relay) return reply(change.message);
+    return {...keep({...run,relay:change.relay},change.message,change.entry),motion:change.motion};
+  }
   if (action.type==='call' && run.call<calls.length && action.round===run.call) {
     const {sample,channels} = calls[run.call];
     if (!sameCall(sample,channels[action.channel])) return reply('В одном из импульсов высота отличается. Сверь их слева направо.');
@@ -84,5 +110,5 @@ export function pathAction(profile, action) {
       'Капсула прошла мимо кольца. На новом заходе совмести её с линией.':'Скорость высока. Сбавь ход на новом заходе.');
   }
   return keep({...run,dock:{...dock,distance:0,result:'landed'}},
-    'Стыковка завершена. Знак экипажа в рюкзаке.','Космическая программа 2025 · первая совместная стыковка.');
+    'Знак экипажа в рюкзаке. Проверь связь на станции.','Космическая программа 2025 · первая совместная стыковка.');
 }

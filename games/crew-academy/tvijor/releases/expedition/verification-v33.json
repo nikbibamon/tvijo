@@ -1,0 +1,50 @@
+{
+  "release": 33,
+  "site": {
+    "url": "https://tvijo-crew-academy.be9ava.chatgpt.site/chronicles.html#routes",
+    "sourceCommit": "6cb1c9efa75d8350a91d7f6bf8417abbc84843a5",
+    "status": "succeeded",
+    "checks": [
+      "22 scene nodes on the public map",
+      "The 2025 contact mission lists docking and both new personal quests as prerequisites"
+    ]
+  },
+  "local": {
+    "nodeTestsPassed": 130,
+    "workerRebuildMatches": true,
+    "workerSha256": "991a58efefb5b3a87ee92ece092f7eb9bf4fa8915a243dad297c4ba8a20a2c6b",
+    "offlineCampaignBuilt": true,
+    "chromeChecks": [
+      "Existing v32 save retains the first docking and opens both homes",
+      "Yan first, both flight switches using clicks and a keyboard arrow, reload after the first switch",
+      "Selena and Orian use the established reference portraits",
+      "Lira second, both bearings, wrong sector and recovery, reload between measurements",
+      "Station rejects a wrong sector and reversed channel order, reload after the lower channel, final signal and victory reload",
+      "Three new awards each appear once, five new journal entries, and completed route nodes"
+    ],
+    "unitChecks": [
+      "Both branch orders",
+      "Station requires both new awards and first docking",
+      "Human movement cannot enter the aircraft hatch or activate its switch"
+    ]
+  },
+  "mirror": {
+    "directory": "/srv/remdesk/workspace/tvijo-crew-academy-online/releases/expedition-v33",
+    "baseSiteCommit": "22b162081239e7b1e94306bba4641068e709abe1",
+    "patchBytes": 58896,
+    "patchSha256": "cd837f7be45efc918f268dec0a3daa29eb9e92a42801f814f1644cc2abeb27a3",
+    "patchParts": [
+      {
+        "name": "update.patch.part-01",
+        "bytes": 29963,
+        "sha256": "0f4ccb87921560879613c5b34b75510aceb9fae0debe1b958a09ca0597564091"
+      },
+      {
+        "name": "update.patch.part-02",
+        "bytes": 28933,
+        "sha256": "4a1a3a5dd721319faf04f49204cc68f0e2614b3ff009ff5fd96ad9ee8bcc6bd0"
+      }
+    ],
+    "readBackMatches": true
+  }
+}
