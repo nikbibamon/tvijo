@@ -3,6 +3,8 @@ import {button,element,showBoard} from '../playground/boards.js';
 import {wire} from '../playground/wire.js';
 import {calls,canLaunch,canOpenFamily,engine,familyPaths,familySceneStatus,pathAction} from './family-paths.js';
 import {relayAwards} from './family-relay.js';
+import {habitatAwards} from './habitat.js';
+import {habitatPuzzle,habitatRoutes,habitatScenery} from './habitat-view.js';
 import {sceneById} from './chronicle-routes.js';
 import {echoMap,stationConsole,workshopFlight} from './relay-view.js';
 
@@ -172,8 +174,30 @@ export function mountFamilyPaths() {
         branchLink('selena-home'),branchLink('orian-home'));
     } else if (status==='done') {
       setTask('Связь с Землёй восстановлена',reward(relayAwards.contact),
-        link('#routes/relay-2025','К карте программы 2025','camp-primary'));
+        link('#habitat-2025','К спящему модулю','camp-primary'),link('#routes/relay-2025','К карте программы 2025'));
     } else setTask(...stationConsole(run.relay.contact,relayInput));
+  }
+
+  function habitatStage(motion) {
+    if (familySceneStatus(run,'habitat-2025')==='locked') {
+      setTask('Восстанови связь с Землёй',link('#relay-2025','К связи с Землёй','camp-primary'));
+      return;
+    }
+    const habitat = run.habitat;
+    const action = input=>act('habitat',{input});
+    if (!habitat.result) {
+      setTask(...habitatPuzzle(habitat,action,motion,hint=>{el('status').textContent = 'Бортовой · '+hint;}));
+      return;
+    }
+    const line = habitat.result==='service'?element('blockquote','path-dialogue'):
+      element('p','path-intro','Лира и Ян входят в модуль. За иллюминатором видна Земля.');
+    if (habitat.result==='service') {
+      line.append(element('strong','','Запись об отключении · в рюкзаке'),
+        element('p','','«Связь пропала. Я отдал питание маяку. Жилой модуль подождёт ответа Земли».'));
+    }
+    const replay = habitat.wins.length===1?'Попробовать другой путь':'Вернуться к схеме';
+    setTask('Жилой модуль открыт',habitatRoutes(habitat,motion),reward(habitatAwards.key),line,
+      control(replay,'replay',()=>action('replay')),link('#routes/habitat-2025','К карте программы 2025','camp-primary'));
   }
 
   function signal() {
@@ -249,6 +273,9 @@ export function mountFamilyPaths() {
     el('title').textContent = mode==='family'?'Два дома':node.title;
     el('when').textContent = node.when;
     el('image').src = node.image;
+    const effect = el('effect');
+    effect.hidden = mode!=='habitat-2025';
+    if (!effect.hidden) effect.replaceChildren(habitatScenery(run.habitat,motion));
     const portrait = el('portrait');
     portrait.hidden = !node.portrait;
     if (node.portrait) portrait.src = node.portrait;
@@ -265,6 +292,7 @@ export function mountFamilyPaths() {
       if (mode==='yan') mechanics();
       if (mode==='program') launch(before);
       if (['lira-relay','yan-duct','relay-2025'].includes(mode)) relayStage(mode,motion);
+      if (mode==='habitat-2025') habitatStage(motion);
     }
     el('status').textContent = message;
     if (focused!==null) {

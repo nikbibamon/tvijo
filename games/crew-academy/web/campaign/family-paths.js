@@ -1,5 +1,6 @@
 import {wireLayout,wire,power} from '../playground/wire.js';
 import {contactComplete,ductsReady,relayAction,restoreRelay} from './family-relay.js';
+import {habitatAction,restoreHabitat} from './habitat.js';
 import {finished,riverState} from './river-progress.js';
 
 export const pathAwards = {
@@ -38,7 +39,8 @@ export function familyPaths(raw) {
   const callReady = call===calls.length;
   const dock = restoreDock(callReady&&powered ? saved?.dock : null);
   const relay = restoreRelay(saved?.relay,{opened,callReady,driveReady:powered,landed:dock.result==='landed'});
-  return {v:1,opened,call,turns,powered,dock,relay};
+  const habitat = restoreHabitat(saved?.habitat,contactComplete(relay));
+  return {v:1,opened,call,turns,powered,dock,relay,habitat};
 }
 
 export const canOpenFamily = profile=>finished(riverState(profile.riverChronicle));
@@ -58,6 +60,7 @@ export function familySceneStatus(run, scene) {
     case 'lira-relay': return status(homes.selena && run.call===calls.length,fix);
     case 'yan-duct': return status(homes.orian && run.powered,ductsReady(plane));
     case 'relay-2025': return status(run.dock.result==='landed' && fix && ductsReady(plane),contactComplete(run.relay));
+    case 'habitat-2025': return status(contactComplete(run.relay),run.habitat.wins.length>0);
     default: return 'locked';
   }
 }
@@ -79,6 +82,11 @@ export function pathAction(profile, action) {
     const change = relayAction(run.relay,action.scene,action.input);
     if (change.relay===run.relay) return reply(change.message);
     return {...keep({...run,relay:change.relay},change.message,change.entry),motion:change.motion};
+  }
+  if (action.type==='habitat' && contactComplete(run.relay)) {
+    const change = habitatAction(run.habitat,action.input);
+    if (change.habitat===run.habitat) return reply(change.message);
+    return {...keep({...run,habitat:change.habitat},change.message,change.entry),motion:change.motion};
   }
   if (action.type==='call' && run.call<calls.length && action.round===run.call) {
     const {sample,channels} = calls[run.call];

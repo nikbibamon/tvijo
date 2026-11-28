@@ -5,6 +5,7 @@ import {clearedStops,finished,riverState} from './river-progress.js';
 import {eras as lighthouseEras,restoreLighthouse} from './lighthouse.js';
 import {familyPaths,familySceneStatus} from './family-paths.js';
 import {relayAwards} from './family-relay.js';
+import {habitatAwards} from './habitat.js';
 
 export const slices = [
   {id:'centaur',name:'Центавр',caption:'Царская семья'},
@@ -64,7 +65,11 @@ export const nodes = [
   {id:'relay-2025',slice:'space',title:'Связь с Землёй',when:'Космическая программа · 2025',image:art('orbital-2025'),
     summary:'После стыковки Лира и Ян входят в станцию. Центр управления ждёт подтверждения, но антенна и её питание отключены.',
     mechanic:'Повернуть антенну по координатам Лиры, подключить каналы по схеме Яна и передать сигнал.',
-    find:relayAwards.contact.name,play:'#relay-2025'}
+    find:relayAwards.contact.name,play:'#relay-2025'},
+  {id:'habitat-2025',slice:'space',title:'Спящий модуль',when:'Космическая программа · 2025',image:art('habitat'),
+    summary:'Земля приняла сигнал. Теперь экипажу нужно открыть жилой модуль станции.',
+    mechanic:'Проверить люк Самолётиком и провести экипаж одним аккумулятором через главный шлюз или сервисный коридор.',
+    find:habitatAwards.key.name,play:'#habitat-2025'}
 ];
 const index = new Map(nodes.map(node=>[node.id,node]));
 export const sceneById = id=>index.get(id);
@@ -89,10 +94,11 @@ export const links = [
   edge('yan','yan-duct','Модуль тяги питает Самолётика в каналах'),
   edge('program','relay-2025','После стыковки открыт вход в станцию'),
   edge('lira-relay','relay-2025','Координаты определяют положение антенны'),
-  edge('yan-duct','relay-2025','Схема определяет порядок питания')
+  edge('yan-duct','relay-2025','Схема определяет порядок питания'),
+  edge('relay-2025','habitat-2025','В ответ на сигнал Земля просит открыть жилой отсек')
 ];
 export const related = id=>links.filter(link=>link.from===id||link.to===id);
-const familyOrder = ['separation','program','selena-home','lira','lira-relay','orian-home','yan','yan-duct','relay-2025'];
+const familyOrder = ['separation','program','selena-home','lira','lira-relay','orian-home','yan','yan-duct','relay-2025','habitat-2025'];
 
 export function mapProgress(profile) {
   const river = riverState(profile.riverChronicle);
@@ -106,7 +112,7 @@ export function mapProgress(profile) {
   items.set('light-past',!found?'locked':light.braced?'done':'ready');
   items.set('light-future',!found?'locked':light.signaled?'done':'ready');
   for (const id of familyOrder) items.set(id,found?familySceneStatus(family,id):'locked');
-  const next = found ? familyOrder.find(id=>items.get(id)==='ready')??'relay-2025'
+  const next = found ? familyOrder.find(id=>items.get(id)==='ready')??'habitat-2025'
     : earth[Math.min(stopped,earth.length-1)].id;
   return {items,next};
 }

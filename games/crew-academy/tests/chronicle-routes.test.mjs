@@ -5,6 +5,7 @@ import {links,mapProgress,nodes,related,sceneById} from '../web/campaign/chronic
 import {calls,canLaunch,engine,familyPaths,pathAction} from '../web/campaign/family-paths.js';
 import {antennas,cells,ducts,matchesBearing,relayCell,sector} from '../web/campaign/family-relay.js';
 import {flight} from '../web/playground/flight.js';
+import {openPassages} from '../web/campaign/habitat.js';
 import {wirePlan} from '../web/playground/wire.js';
 
 const settledRiver = ()=>({balance:100,riverChronicle:{v:1,step:scenes.length-1,choiceCount:1,cleared:true}});
@@ -22,7 +23,7 @@ function engineReady(profile) {
 
 test('route graph references real scenes and keeps the 2041 excursion off the family-to-2025 branch',()=>{
   assert.equal(new Set(nodes.map(node=>node.id)).size,nodes.length);
-  assert.equal(nodes.length,22);
+  assert.equal(nodes.length,23);
   assert.deepEqual(nodes.filter(node=>node.slice==='earth'&&!node.detour).map(node=>node.id),scenes.map(scene=>scene.id));
   for (const {from,to,reason} of links) {
     assert.ok(sceneById(from),from);
@@ -32,6 +33,7 @@ test('route graph references real scenes and keeps the 2041 excursion off the fa
   assert.deepEqual(related('program').filter(x=>x.to==='program').map(x=>x.from).sort(),['lira','yan']);
   assert.deepEqual(related('relay-2025').filter(x=>x.to==='relay-2025').map(x=>x.from).sort(),
     ['lira-relay','program','yan-duct']);
+  assert.deepEqual(related('habitat-2025').map(x=>x.from),['relay-2025']);
   assert.deepEqual(related('separation').filter(x=>x.to==='separation').map(x=>x.from),['vault']);
   assert.ok(related('vault').some(x=>x.to==='light-future'));
   assert.equal(mapProgress({}).next,'museum');
@@ -132,6 +134,54 @@ test('v32 saves retain docking and get two unopened home scenes',()=>{
   assert.equal(progress.items.get('selena-home'),'ready');
   assert.equal(progress.items.get('orian-home'),'ready');
   assert.equal(progress.items.get('relay-2025'),'locked');
+});
+
+test('v33 saves open the habitat after contact and both routes can be replayed with one key and one record',()=>{
+  const profile = settledRiver();
+  change(profile,'read');
+  callsReady(profile);
+  engineReady(profile);
+  land(profile);
+  replyLira(profile);
+  replyYan(profile);
+  const act = input=>change(profile,'habitat',{input});
+  assert.equal(mapProgress(profile).items.get('habitat-2025'),'locked');
+  assert.equal(act('scan').run.habitat.scanned,false);
+  for (const input of [relayCell,'lower','upper','send']) relay(profile,'relay-2025',input);
+  delete profile.familyPaths.habitat;
+  assert.equal(mapProgress(profile).next,'habitat-2025');
+  assert.equal(mapProgress(profile).items.get('habitat-2025'),'ready');
+  assert.equal(act('main').run.habitat.socket,'rack');
+  assert.equal(act('scan').motion,'scan');
+  assert.equal(act('lamp').run.habitat.socket,'lamp');
+  assert.equal(act('enter-service').run.habitat.result,null);
+  assert.equal(act('undo').run.habitat.socket,'rack');
+
+  assert.equal(openPassages(act('main').run.habitat).main,true);
+  const latch = act('latch').run.habitat;
+  assert.deepEqual(openPassages(latch),{main:false,service:false});
+  assert.equal(latch.latched,true);
+  assert.deepEqual(openPassages(act('undo').run.habitat),{main:true,service:false});
+  assert.match(act('enter-main').entry,/главный шлюз/);
+  assert.equal(act('enter-main').entry,undefined);
+  assert.equal(mapProgress(profile).items.get('habitat-2025'),'done');
+
+  assert.deepEqual(act('replay').run.habitat.wins,['main']);
+  assert.equal(act('latch').run.habitat.latched,true);
+  profile.familyPaths = JSON.parse(JSON.stringify(profile.familyPaths));
+  const service = act('lamp').run.habitat;
+  assert.deepEqual(openPassages(service),{main:false,service:true});
+  assert.equal(openPassages(act('undo').run.habitat).service,false);
+  act('lamp');
+  const done = act('enter-service');
+  assert.match(done.entry,/нашёл запись/);
+  assert.deepEqual(done.run.habitat.wins,['main','service']);
+  profile.familyPaths = JSON.parse(JSON.stringify(profile.familyPaths));
+  assert.equal(familyPaths(profile.familyPaths).habitat.result,'service');
+  act('replay');
+  act('latch');
+  act('lamp');
+  assert.equal(act('enter-service').entry,null);
 });
 
 test('the two family branches can be played in either order and grant both distinct prerequisites',()=>{

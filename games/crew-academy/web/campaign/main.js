@@ -12,6 +12,7 @@ import {mapProgress,sceneById} from './chronicle-routes.js';
 import {mountRouteMap} from './route-view.js';
 import {calls,canOpenFamily,familyPaths,familySceneStatus,pathAwards} from './family-paths.js';
 import {contactComplete,ductsReady,relayAwards} from './family-relay.js';
+import {habitatAwards} from './habitat.js';
 import {mountFamilyPaths} from './family-view.js';
 
 const el = id=>document.getElementById('camp-'+id);
@@ -33,7 +34,7 @@ function target(value) {
   const royal = /^#stories\/(origin|bridge)$/.exec(hash);
   if (royal) return {screen:'stories',hash,chapter:royal[1]};
   if (hash==='#routes'||hash.startsWith('#routes/')) return {screen:'routes',hash,node:hash.slice(8)};
-  const path = /^#(family|selena-home|orian-home|lira|yan|lira-relay|yan-duct|program|relay-2025)$/.exec(hash);
+  const path = /^#(family|selena-home|orian-home|lira|yan|lira-relay|yan-duct|program|relay-2025|habitat-2025)$/.exec(hash);
   if (path) return {screen:'paths',hash,path:path[1]};
   if (hash==='#training' || /^#training\/(?:ice|wire|post|flight|duel)$/.test(hash)) return {screen:'training',hash};
   const key = hash.slice(1);
@@ -53,6 +54,8 @@ function inventory(run) {
     if (family.relay.fix) stash.push(relayAwards.fix);
     if (ductsReady(family.relay.plane)) stash.push(relayAwards.ducts);
     if (contactComplete(family.relay)) stash.push(relayAwards.contact);
+    if (family.habitat.wins.length) stash.push(habitatAwards.key);
+    if (family.habitat.wins.includes('service')) stash.push(habitatAwards.record);
   }
   const story = model(state.chronicles);
   const chapters = story.generated ? ['origin','bridge','generated'] : ['origin','bridge'];
