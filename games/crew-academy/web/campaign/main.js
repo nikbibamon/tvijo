@@ -20,6 +20,7 @@ import {tetherAward,tetherSignalReady,tetherStoryStatus} from './tether.js';
 import {mountFamilyPaths} from './family-view.js';
 import {pulseAward} from './pulse-run.js';
 import {pulseAwardEarned} from './pulse-waves.js';
+import {benchRoute,gardenInventory,gardenRoute,gardenStatus} from './orbital-shift.js';
 import {mountPulse} from './pulse-view.js';
 import {caseAwards,caseUnlocked,discBeat,foundAward,islandEnd,stampRoute,stampStatus,storyRoute} from './chronics_centavra/case.js';
 
@@ -29,6 +30,7 @@ const modules = {
   stories:()=>import('../chronicles/main.js'),
   workshop:()=>import('../clockwork/main.js'),
   training:()=>import('../playground/main.js'),
+  garden:()=>import('./orbital-shift-view.js'),
   trace:()=>import('./light-trace-view.js'),
   tether:()=>import('./tether-view.js'),
   chronis:()=>import('./chronics_centavra/view.js')
@@ -37,7 +39,7 @@ const notes = el('notes');
 const film = el('ending');
 let screen, currentHash, noteType, frames, frame = 0;
 let routeChange = 0;
-let tether, chronis;
+let tether, chronis, garden;
 const filmArt = id=>'./campaign/art/'+id+'.webp';
 const resumeTether = view=>view.story && tetherStoryStatus(state)!=='locked' && !tetherSignalReady(state);
 const resumeChronis = view=>view.stamp?stampStatus(state)!=='locked':caseUnlocked(state);
@@ -48,6 +50,7 @@ function target(value) {
   const royal = /^#stories\/(origin|bridge)$/.exec(hash);
   if (royal) return {screen:'stories',hash,chapter:royal[1]};
   if (hash==='#routes'||hash.startsWith('#routes/')) return {screen:'routes',hash,node:hash.slice(8)};
+  if (hash==='#greenhouse'||hash===gardenRoute||hash===benchRoute) return {screen:'garden',hash,story:hash!=='#greenhouse',workshop:hash===benchRoute};
   if (hash===storyRoute||hash===stampRoute) return {screen:'chronis',hash,stamp:hash===stampRoute};
   const pulseMode = /^#pulse-run(?:\/(dock|reserve))?$/.exec(hash);
   if (pulseMode) return {screen:'pulse',hash,mode:pulseMode[1]??'waves'};
@@ -83,6 +86,7 @@ function inventory(run) {
     if (letter.recovered) stash.push(letterAwards.capsule);
     if (traceStoryStatus(state)==='done') stash.push(traceAward);
     if (tetherStoryStatus(state)==='done') stash.push(tetherAward);
+    stash.push(...gardenInventory(state));
     if (foundAward(state,discBeat)) stash.push(caseAwards.disc);
     if (foundAward(state,islandEnd)) stash.push(caseAwards.scheme);
     if (stampStatus(state)==='done') stash.push(caseAwards.stamp);
@@ -156,7 +160,8 @@ function renderAtlas() {
     letter.shared?'Голоса сохранены на орбите.':'Знакомство у канала и расследование в трёх эпохах.';
   const finishedPath = saved.screen==='paths' && (!unlocked || familySceneStatus(family,saved.path)!=='ready') ||
     saved.screen==='letter' && letterStatus(letter,saved.letter)!=='ready' || saved.screen==='tether' && !resumeTether(saved) ||
-    saved.screen==='chronis' && !resumeChronis(saved);
+    saved.screen==='chronis' && !resumeChronis(saved) ||
+    saved.screen==='garden' && (!saved.story || gardenStatus(state,true)==='done' || gardenStatus(state,saved.workshop)==='locked');
   if (finishedPath || ['atlas','journey'].includes(saved.screen) || saved.screen==='lighthouse' && (light.signaled || !unlocked)) {
     resume.href = sceneById(mapProgress(state).next).play;
   } else resume.href = saved.hash;
@@ -201,6 +206,7 @@ async function route() {
   for (const panel of panels) panel.hidden = panel.dataset.campaignPanel!==screen;
   pulse.visible(view.mode);
   if (screen!=='tether') tether?.hide();
+  if (screen!=='garden') garden?.hide();
   if (screen!=='chronis') chronis?.hide();
   if (screen==='routes') el('map-link').setAttribute('aria-current','page');
   else el('map-link').removeAttribute('aria-current');
@@ -217,6 +223,10 @@ async function route() {
       if (number===routeChange && screen==='tether') {
         tether ??= module.mountTether();
         tether.show(view.story);
+      }
+      if (number===routeChange && screen==='garden') {
+        garden ??= module.mountGarden();
+        garden.show(view.story,view.workshop);
       }
       if (number===routeChange && screen==='chronis') {
         chronis ??= module.mountChronis();
@@ -248,6 +258,7 @@ async function route() {
   const canResume = screen==='paths' ? canOpenFamily(state) && familySceneStatus(family,view.path)!=='locked'
     : screen==='letter' ? letterStatus(letterRun(state),view.letter)!=='locked'
     : screen==='tether' ? resumeTether(view)
+    : screen==='garden' ? view.story && gardenStatus(state,view.workshop)!=='locked'
     : screen==='chronis' ? resumeChronis(view)
     : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes','trace','pulse'].includes(screen);
   if (canResume && state.campaignScreen!==view.hash) {

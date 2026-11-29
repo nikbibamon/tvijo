@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="./campaign/pulse.css">
   <link rel="stylesheet" href="./campaign/chronics_centavra/story.css">
   <link rel="stylesheet" href="./campaign/tether.css">
+  <link rel="stylesheet" href="./campaign/orbital-shift.css">
 </head>
 <body class="ch-body camp-body">
   <header class="camp-header">
@@ -70,6 +71,7 @@
       <div class="camp-sidequests">
         <a href="#stories"><strong>Приключения Лиры и Яна</strong><span id="camp-stories-summary">Три эпохи и Семейные часы</span></a>
         <a href="#workshop"><strong>Мастерская</strong><span id="camp-workshop-summary">Лестница к Семейным часам</span></a>
+        <a href="#greenhouse"><strong>Оранжерея станции</strong><span>Две смены с Лирой, Яном и Роботом</span></a>
         <a href="#training"><strong>Задания экипажа</strong><span id="camp-training-summary">Пять коротких вылазок</span></a>
       </div>
       <div class="camp-atlas-footer"><a href="./#hq">Вернуться в штаб Академии</a></div>
@@ -84,6 +86,35 @@
         <article id="route-detail" class="route-detail" aria-labelledby="route-detail-title"></article>
       </div>
     </section>
+    <section class="camp-panel garden-panel" id="camp-garden" data-campaign-panel="garden" hidden>
+      <header class="garden-heading">
+        <div><p id="garden-location"></p><h1 id="garden-title" tabindex="-1">Оранжерея станции</h1></div>
+        <a class="camp-button" id="garden-map" href="#routes/greenhouse-2025">К карте</a>
+      </header>
+      <div class="garden-gate" id="garden-gate" hidden>
+        <h2 id="garden-gate-title"></h2><p id="garden-gate-copy"></p>
+        <a class="camp-button camp-primary" id="garden-gate-next" href="#tether-2025"></a>
+        <a class="camp-button" href="#greenhouse">В тренировку</a>
+      </div>
+      <div class="garden-deck" id="garden-deck" hidden>
+        <div class="garden-order">
+          <div class="garden-docket"><span id="garden-slip"></span><span class="garden-ticks" id="garden-ticks" aria-hidden="true"><i></i><i></i></span></div>
+          <h2 id="garden-goal" tabindex="-1"></h2><p id="garden-line"></p>
+        </div>
+        <div class="garden-scene" id="garden-scene">
+          <img class="garden-scenery" id="garden-art" alt="">
+          <div class="garden-robot" id="garden-robot" aria-hidden="true"><img src="./art/crew/robot.webp" alt=""><i></i></div>
+          <div class="garden-overlay" id="garden-overlay"></div>
+          <div class="garden-readings" id="garden-readings" aria-label="Состояние лотков"></div>
+        </div>
+        <div class="garden-controls">
+          <div id="garden-instrument" class="garden-instrument" hidden></div>
+          <div class="garden-actions" id="garden-actions"></div>
+          <p id="garden-feedback" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
     <section class="camp-panel pulse-panel" id="camp-pulse" data-campaign-panel="pulse" hidden>
       <header class="pulse-heading">
         <div>
@@ -134,6 +165,7 @@
           <p class="pulse-record" id="pulse-record"></p>
           <p class="pulse-keys" id="pulse-keys">WASD или стрелки · пробел — бомба · P — пауза</p>
           <a class="camp-button pulse-other" href="#tether">Тросовой переход</a>
+          <a class="camp-button pulse-other" href="#greenhouse">Смена в оранжерее</a>
         </aside>
       </div>
     </section>
@@ -291,6 +323,7 @@
           <div class="tether-links">
             <button class="camp-button camp-primary" id="tether-check-signal" type="button" hidden>Проверить антенну</button>
             <a class="camp-button camp-primary" id="tether-next" href="#pulse-run" hidden>Дальше к импульсному отсеку</a>
+            <a class="camp-button" id="tether-garden" href="#greenhouse-2025" hidden>К Лире в оранжерею</a>
             <button class="camp-button" id="tether-retry" type="button">Повторить</button>
           </div>
         </section>

@@ -11,6 +11,7 @@ import {traceAward,traceStoryStatus} from './light-trace.js';
 import {pulseAward} from './pulse-run.js';
 import {pulseAwardEarned} from './pulse-waves.js';
 import {tetherAward,tetherStoryStatus} from './tether.js';
+import {benchRoute,gardenBadge,gardenRoute,gardenStatus} from './orbital-shift.js';
 import {caseAwards,caseStatus,islandNode,pierNode,stampNode,stampRoute,stampStatus,storyRoute} from './chronics_centavra/case.js';
 
 export const slices = [
@@ -86,6 +87,12 @@ export const nodes = [
     summary:'По карте Лиры Ян выбирает шлюз и ставит опору снаружи станции.',
     mechanic:'Удерживай трос, отпусти в подходящий момент и долети по инерции.',
     find:tetherAward.name,play:'#tether-2025'},
+  {id:'greenhouse-2025',slice:'space',detour:true,title:'Оранжерея станции',when:'Орбита · 2025',image:art('orbital-greenhouse'),
+    summary:'Лира заметила, что один лоток мигает, а второй заливает водой.',
+    mechanic:'Найди неисправный лоток, доставь кассету с ростками и направь воду через свободный отвод.',play:gardenRoute},
+  {id:'orbit-workshop',slice:'space',detour:true,title:'Мастерская орбиты',when:'Орбита · 2025',image:art('engine-room'),
+    summary:'Ян оставил одно свободное крепление. Реши, какую работу поручить станции.',
+    mechanic:'Собери курьера или фильтр и испытай модуль на следующей смене.',find:gardenBadge.name,play:benchRoute},
   ...letterScenes,
   {id:pierNode,slice:'letter',title:'Причал, которого нет',when:'Северный канал · 2025',
     image:'./campaign/chronics_centavra/art/arch-2025.webp',summary:'Два звонка приводят Яна и Элину к следам старого причала.',
@@ -128,6 +135,8 @@ export const links = [
   edge('relay-2025','habitat-2025','В ответ на сигнал Земля просит открыть жилой отсек'),
   edge('habitat-2025','trace-2025','В жилом модуле Лира обнаруживает сигнал будущей станции'),
   edge('trace-2025','tether-2025','Схема Лиры показывает Яну открытый шлюз внешней фермы'),
+  edge('tether-2025','greenhouse-2025','После проверки антенны Лира вызывает Яна в оранжерею'),
+  edge('greenhouse-2025','orbit-workshop','Два выполненных заказа открывают верстак'),
   edge('habitat-2025','archive-1998','Письмо из жилого модуля приводит Яна к архиву'),
   edge('archive-1998','canal-1968','Штамп Северного канала подсказывает год на Семейных часах'),
   edge('canal-1968','return-1998','Капсула остаётся над уровнем воды до возвращения'),
@@ -155,6 +164,8 @@ export function mapProgress(profile) {
   for (const id of familyOrder) items.set(id,found?familySceneStatus(family,id):'locked');
   items.set('trace-2025',traceStoryStatus(profile));
   items.set('tether-2025',tetherStoryStatus(profile));
+  items.set('greenhouse-2025',gardenStatus(profile));
+  items.set('orbit-workshop',gardenStatus(profile,true));
   const letter = letterRun(profile);
   for (const {id} of letterScenes) items.set(id,letterStatus(letter,id));
   items.set(pierNode,caseStatus(profile));
