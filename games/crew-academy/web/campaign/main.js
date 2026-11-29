@@ -16,7 +16,7 @@ import {habitatAwards} from './habitat.js';
 import {letterAwards,letterNext,letterRun,letterScenes,letterStatus} from './letter-adventure.js';
 import {mountLetter} from './letter-view.js';
 import {traceAward,traceStoryStatus} from './light-trace.js';
-import {tetherAward,tetherStoryStatus} from './tether.js';
+import {tetherAward,tetherSignalReady,tetherStoryStatus} from './tether.js';
 import {mountFamilyPaths} from './family-view.js';
 import {pulseAward,pulseBests} from './pulse-run.js';
 import {mountPulse} from './pulse-view.js';
@@ -36,6 +36,7 @@ let screen, currentHash, noteType, frames, frame = 0;
 let routeChange = 0;
 let tether;
 const filmArt = id=>'./campaign/art/'+id+'.webp';
+const resumeTether = view=>view.story && tetherStoryStatus(state)!=='locked' && !tetherSignalReady(state);
 
 function target(value) {
   const hash = typeof value==='string' ? value : '';
@@ -144,7 +145,7 @@ function renderAtlas() {
   el('letter-summary').textContent = !letter.available?'Откроется после «Спящего модуля».':
     letter.shared?'Голоса сохранены на орбите.':'Знакомство у канала и расследование в трёх эпохах.';
   const finishedPath = saved.screen==='paths' && (!unlocked || familySceneStatus(family,saved.path)!=='ready') ||
-    saved.screen==='letter' && letterStatus(letter,saved.letter)!=='ready';
+    saved.screen==='letter' && letterStatus(letter,saved.letter)!=='ready' || saved.screen==='tether' && !resumeTether(saved);
   if (finishedPath || ['atlas','journey'].includes(saved.screen) || saved.screen==='lighthouse' && (light.signaled || !unlocked)) {
     resume.href = sceneById(mapProgress(state).next).play;
   } else resume.href = saved.hash;
@@ -230,7 +231,8 @@ async function route() {
   const family = familyPaths(state.familyPaths);
   const canResume = screen==='paths' ? canOpenFamily(state) && familySceneStatus(family,view.path)!=='locked'
     : screen==='letter' ? letterStatus(letterRun(state),view.letter)!=='locked'
-    : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes','trace','pulse','tether'].includes(screen);
+    : screen==='tether' ? resumeTether(view)
+    : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes','trace','pulse'].includes(screen);
   if (canResume && state.campaignScreen!==view.hash) {
     void write(profile=>{profile.campaignScreen = view.hash;});
   }

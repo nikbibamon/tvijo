@@ -55,15 +55,26 @@ export function tetherBest(profile, id) {
   return Number.isSafeInteger(time) && time > 0 ? time : null;
 }
 
+export function tetherSignalReady(profile) {
+  return tetherStoryStatus(profile)==='done' && profile.tetherRun.signal===true;
+}
+
+export function confirmTetherSignal(profile) {
+  if (tetherStoryStatus(profile)!=='done' || tetherSignalReady(profile)) return false;
+  profile.tetherRun = {...profile.tetherRun,signal:true};
+  return true;
+}
+
 export function recordTether(profile, story, gate, held) {
   if (story && tetherStoryStatus(profile)==='locked') return false;
   if (tetherGate(profile,story)!==gate || !Number.isFinite(held) || held<=0) return false;
   const flight = tetherFlight(gate,held);
   if (!flight.docked) return false;
   const time = Math.round((held+flight.duration)*1000);
-  const orbit = profile.tetherRun?.v===1 && profile.tetherRun.orbit===true;
+  const saved = profile.tetherRun?.v===1 ? profile.tetherRun : {};
+  const orbit = saved.orbit===true;
   const best = Object.fromEntries(Object.keys(tetherGates).map(id=>[id,tetherBest(profile,id)]));
   best[gate.id] = Math.min(best[gate.id]??Infinity,time);
-  profile.tetherRun = {v:1,orbit:orbit||story,best};
+  profile.tetherRun = {...saved,v:1,orbit:orbit||story,best};
   return story && !orbit;
 }

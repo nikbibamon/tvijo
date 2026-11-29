@@ -221,12 +221,24 @@
           <p id="tether-record"></p>
         </div>
         <p id="tether-brief"></p>
-        <canvas class="tether-scene" id="tether-field" width="960" height="536" role="img" aria-label="Ян у троса слева. Справа открыт шлюз. Зелёный участок отмечает момент отпускания."></canvas>
+        <div class="tether-stage" id="tether-stage">
+          <canvas class="tether-scene" id="tether-field" width="960" height="536" role="img" aria-label="Трос и шлюз. Зелёный участок отмечает момент отпускания."></canvas>
+          <span class="tether-signal-flash" aria-hidden="true"></span>
+        </div>
         <div class="tether-controls">
           <button class="camp-button camp-primary" id="tether-hold" type="button" aria-describedby="tether-help">Удерживай трос</button>
           <p class="tether-status" id="tether-status" role="status"></p>
         </div>
         <p class="tether-help" id="tether-help">Удерживай кнопку или пробел. Отпусти, когда кнопка загорится и предложит отпустить трос.</p>
+        <section class="tether-result" id="tether-result" aria-labelledby="tether-result-title" hidden>
+          <h3 id="tether-result-title" tabindex="-1"></h3>
+          <p id="tether-result-copy"></p>
+          <div class="tether-links">
+            <button class="camp-button camp-primary" id="tether-check-signal" type="button" hidden>Проверить антенну</button>
+            <a class="camp-button camp-primary" id="tether-next" href="#pulse-run" hidden>Дальше к импульсному отсеку</a>
+            <button class="camp-button" id="tether-retry" type="button">Повторить</button>
+          </div>
+        </section>
       </div>
     </section>
     <section class="camp-panel" id="camp-journey" data-campaign-panel="journey" hidden>

@@ -1,5 +1,7 @@
 import {note,state,write} from '../tvijoService.js';
-import {recordTether,tetherBest,tetherField,tetherFlight,tetherGate,tetherMotion,tetherPosition,tetherStoryStatus,tetherSwing} from './tether.js';
+import {drawRunner,runnerImage} from '../sceneArt.js';
+import {letterNext,letterRun,letterScenes} from './letter-adventure.js';
+import {confirmTetherSignal,recordTether,tetherBest,tetherField,tetherFlight,tetherGate,tetherMotion,tetherPosition,tetherSignalReady,tetherStoryStatus,tetherSwing} from './tether.js';
 
 const seconds = new Intl.NumberFormat('ru',{minimumFractionDigits:2,maximumFractionDigits:2});
 const formatTime = value=>seconds.format(value/1000)+' с';
@@ -15,7 +17,7 @@ function pilotPath(gate) {
   return paths.get(gate);
 }
 
-function paint(ctx,sprite,gate,pose,phase,open) {
+function paint(ctx,sprite,gate,pose,phase,open,tail,connected) {
   const {width,height,anchor} = tetherField;
   ctx.setTransform(2,0,0,2,0,0);
   ctx.clearRect(0,0,width,height);
@@ -48,7 +50,10 @@ function paint(ctx,sprite,gate,pose,phase,open) {
   ctx.fillRect(gate.x,gate.top,4,gate.bottom-gate.top);
   ctx.fillRect(gate.x,gate.top,76,3);
   ctx.fillRect(gate.x,gate.bottom-3,76,3);
-  if (sprite.complete && sprite.naturalWidth) ctx.drawImage(sprite,pose.x-14,pose.y-18,28,36);
+  if (connected) dot({x:gate.x+61,y:gate.top+13},5,'#a3f0d6');
+  if (tail) line(tail,pose,'#a0f8d799',2.5);
+  const frame = phase==='swing' ? 2 : phase==='flight' ? 3 : 0;
+  if (sprite.complete && sprite.naturalWidth) drawRunner(ctx,sprite,'son',frame,pose.x-22,pose.y-22,44);
   else dot(pose,8,'#ffdb98');
 }
 
@@ -58,11 +63,14 @@ export function mountTether() {
   const canvas = el('field');
   const ctx = canvas.getContext('2d');
   const sprite = new Image();
+  const signalButton = el('check-signal'), resultBox = el('result');
   let active = false, story = false, gate, phase = 'ready', cue = false;
-  let frame = 0, arrivalTimer = 0, startedAt = 0, releasedAt = 0, held = 0, flight, input;
+  let frame = 0, frameTimer = 0, arrivalTimer = 0, startedAt = 0, releasedAt = 0, held = 0, flight, input;
+  let pose = tetherMotion(0), connected = false, savingSignal = false, visit = 0;
 
-  function display(pose) {
-    if (ctx) paint(ctx,sprite,gate,pose,phase,cue);
+  function display(next,tail) {
+    pose = next;
+    if (ctx) paint(ctx,sprite,gate,pose,phase,cue,tail,connected);
   }
 
   function say(text) { el('status').textContent = text; }
@@ -73,11 +81,22 @@ export function mountTether() {
     control.setAttribute('aria-disabled',String(phase==='flight'));
   }
 
-  function stopMotion() {
+  function clearFrame() {
     cancelAnimationFrame(frame);
-    clearTimeout(arrivalTimer);
+    clearTimeout(frameTimer);
     frame = 0;
+    frameTimer = 0;
+  }
+
+  function stopMotion() {
+    clearFrame();
+    clearTimeout(arrivalTimer);
     arrivalTimer = 0;
+  }
+
+  function scheduleFrame() {
+    frame = requestAnimationFrame(tick);
+    frameTimer = setTimeout(()=>tick(performance.now()),60);
   }
 
   function reset(message='Удерживай кнопку. Отпусти, когда она загорится.') {
@@ -85,6 +104,10 @@ export function mountTether() {
     input = null;
     cue = false;
     phase = 'ready';
+    resultBox.hidden = true;
+    control.hidden = false;
+    el('help').hidden = false;
+    delete el('stage').dataset.signal;
     display(tetherMotion(0));
     label('Удерживай трос');
     say(message);
@@ -95,17 +118,81 @@ export function mountTether() {
   }
 
   function record() {
-    const mode = story, finishGate = gate, releaseAt = held;
+    const mode = story, finishGate = gate, releaseAt = held, startedVisit = visit;
     void write(profile=>{
       if (recordTether(profile,mode,finishGate,releaseAt)) {
         note(profile,'chronicle','Ян добрался до внешней фермы по карте Лиры и закрепил опору антенны.');
       }
     }).then(()=>{
-      if (active && gate===finishGate) showRecord();
+      if (!active || visit!==startedVisit) return;
+      showRecord();
+      if (phase==='docked') showResult();
     }).catch(()=>{
-      if (active && gate===finishGate) say('Результат не сохранился. Можно повторить попытку.');
+      if (active && visit===startedVisit) say('Результат не сохранился. Можно повторить попытку.');
     });
   }
+
+  function showResult() {
+    const won = phase==='docked';
+    const next = el('next');
+    const title = el('result-title');
+    resultBox.dataset.outcome = phase;
+    resultBox.hidden = false;
+    control.hidden = true;
+    el('help').hidden = true;
+    title.textContent = !won ? 'Ян снова на платформе' : connected ? 'Связь с антенной подтверждена' : 'Перелёт пройден';
+    el('result-copy').textContent = !won ? 'Удерживай трос до сигнала «Отпусти сейчас».'
+      : !story ? 'Повтори перелёт ради рекорда или открой следующий раунд.'
+      : connected ? 'Лира приняла контрольный сигнал. Можно продолжить хроники.'
+      : 'Опора внешней антенны в рюкзаке. Передай Лире контрольный сигнал.';
+    signalButton.hidden = !won || !story || connected;
+    signalButton.disabled = savingSignal || (story && tetherStoryStatus(state)!=='done');
+    el('retry').disabled = savingSignal;
+    next.hidden = !won || (story && !connected);
+    if (!next.hidden && story) {
+      const letter = letterRun(state);
+      next.href = letter.shared ? '#routes/tether-2025' : letterScenes.find(scene=>scene.id===letterNext(letter)).play;
+      next.textContent = letter.shared ? 'К карте хроник' : 'К истории Яна и Элины';
+    } else if (!next.hidden) {
+      next.href = '#pulse-run';
+      next.textContent = 'Дальше к импульсному отсеку';
+    }
+  }
+
+  signalButton.onclick = async ()=>{
+    if (savingSignal || !active || !story || phase!=='docked') return;
+    const startedVisit = visit;
+    savingSignal = true;
+    signalButton.disabled = true;
+    el('retry').disabled = true;
+    say('Ян передаёт контрольный сигнал.');
+    try {
+      await write(profile=>{
+        if (confirmTetherSignal(profile)) note(profile,'chronicle','Тросовой переход · Лира приняла контрольный сигнал от внешней антенны.');
+      });
+      if (!active || visit!==startedVisit) return;
+      connected = tetherSignalReady(state);
+      if (connected) {
+        el('stage').dataset.signal = 'sent';
+        display(pose);
+        say('Лира приняла контрольный сигнал.');
+      }
+    } catch {
+      if (active && visit===startedVisit) say('Сигнал не сохранился. Проверь антенну ещё раз.');
+    } finally {
+      if (active && visit===startedVisit) {
+        savingSignal = false;
+        showResult();
+        if (connected) el('next').focus({preventScroll:true});
+      }
+    }
+  };
+
+  el('retry').onclick = ()=>{
+    if (savingSignal) return;
+    reset();
+    control.focus({preventScroll:true});
+  };
 
   function finish() {
     if (phase!=='flight') return;
@@ -113,16 +200,17 @@ export function mountTether() {
     const success = flight.docked;
     phase = success?'docked':'missed';
     display(success?tetherPosition(flight,flight.duration):tetherMotion(0));
-    label('Удерживай для повтора');
+    showResult();
+    el('result-title').focus({preventScroll:true});
     if (success) {
       const time = formatTime(Math.round((held+flight.duration)*1000));
       say('Шлюз пройден за '+time+'.'+(story?' Опора антенны в рюкзаке.':''));
       record();
-    } else say('Самолётик вернул Яна на платформу. Попробуй отпустить, когда кнопка загорится.');
+    } else say('Самолётик вернул Яна на платформу.');
   }
 
   function tick(now) {
-    frame = 0;
+    clearFrame();
     if (phase==='swing') {
       const swinging = Math.max(0,now-startedAt)/1000;
       const inLine = tetherFlight(gate,swinging).docked;
@@ -135,13 +223,13 @@ export function mountTether() {
     } else if (phase==='flight') {
       const flightAt = Math.max(0,now-releasedAt)/1000;
       if (flightAt>=flight.duration) { finish(); return; }
-      display(tetherPosition(flight,flightAt));
+      display(tetherPosition(flight,flightAt),tetherPosition(flight,Math.max(0,flightAt-.12)));
     } else return;
-    frame = requestAnimationFrame(tick);
+    scheduleFrame();
   }
 
   function start(source) {
-    if (!active || phase==='swing'||phase==='flight') return false;
+    if (!active || phase!=='ready') return false;
     input = source;
     held = 0;
     cue = false;
@@ -149,7 +237,7 @@ export function mountTether() {
     startedAt = performance.now();
     label('Удерживай трос');
     say('Держись до зелёного сигнала.');
-    frame = requestAnimationFrame(tick);
+    scheduleFrame();
     return true;
   }
 
@@ -183,7 +271,7 @@ export function mountTether() {
     else start('assist');
   };
   window.addEventListener('keydown',event=>{
-    if (!active || event.code!=='Space' || event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return;
+    if (!active || !['ready','swing'].includes(phase) || event.code!=='Space' || event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return;
     if (event.target!==control && event.target.closest?.('a,button,input,textarea,select')) return;
     event.preventDefault();
     if (!event.repeat) start('key');
@@ -195,15 +283,17 @@ export function mountTether() {
   });
   window.addEventListener('blur',pause);
   document.addEventListener('visibilitychange',()=>{if (document.hidden) pause();});
-  sprite.onload = ()=>{if (active && phase==='ready') display(tetherMotion(0));};
-  sprite.src = './art/runners/son.webp';
+  sprite.onload = ()=>{if (active) display(pose);};
+  sprite.src = runnerImage('son');
 
   return {
     pause,
-    hide(){ pause(); active = false; },
+    hide(){ pause(); active = false; visit++; },
     show(isStory) {
       pause();
+      visit++;
       story = isStory;
+      savingSignal = false;
       const locked = story && tetherStoryStatus(state)==='locked';
       active = !locked;
       el('locked').hidden = !locked;
@@ -212,10 +302,18 @@ export function mountTether() {
       el('back').textContent = story?'К карте хроник':'К скоростным играм';
       if (locked) return;
       gate = tetherGate(state,story);
+      connected = story && tetherSignalReady(state);
       el('gate').textContent = gate.name;
       el('brief').textContent = story?'Карта Лиры показывает, к какому шлюзу лететь. Закрепи опору антенны.':'Лети к шлюзу и улучши своё время.';
       showRecord();
       reset();
+      const alreadyFinished = story ? tetherStoryStatus(state)==='done' : tetherBest(state,gate.id)!==null;
+      if (alreadyFinished) {
+        phase = 'docked';
+        display({x:gate.x+34,y:(gate.top+gate.bottom)/2});
+        showResult();
+        say('');
+      }
     }
   };
 }

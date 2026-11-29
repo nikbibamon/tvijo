@@ -8,7 +8,7 @@ import {flight} from '../web/playground/flight.js';
 import {openPassages} from '../web/campaign/habitat.js';
 import {letterAction,letterRun,letterStatus} from '../web/campaign/letter-adventure.js';
 import {traceAction,traceLevels,traceReadout,traceView} from '../web/campaign/light-trace.js';
-import {recordTether,tetherBest,tetherFlight,tetherGate,tetherGates,tetherPosition} from '../web/campaign/tether.js';
+import {confirmTetherSignal,recordTether,tetherBest,tetherFlight,tetherGate,tetherGates,tetherPosition,tetherSignalReady} from '../web/campaign/tether.js';
 import {wirePlan} from '../web/playground/wire.js';
 
 const settledRiver = ()=>({balance:100,riverChronicle:{v:1,step:scenes.length-1,choiceCount:1,cleared:true}});
@@ -301,12 +301,18 @@ test('the orbital trace unlocks with the habitat key and retains one reward inde
   assert.equal(mapProgress(profile).items.get('trace-2025'),'done');
   assert.equal(profile.balance,100);
   assert.equal(mapProgress(profile).items.get('tether-2025'),'ready');
+  assert.equal(confirmTetherSignal(profile),false);
   assert.equal(tetherGate(profile,true),tetherGates.upper);
   assert.equal(recordTether(profile,true,tetherGates.lower,0.92),false);
   assert.equal(recordTether(profile,true,tetherGates.upper,0.92),true);
   profile.tetherRun = JSON.parse(JSON.stringify(profile.tetherRun));
   assert.equal(mapProgress(profile).items.get('tether-2025'),'done');
+  assert.equal(tetherSignalReady(profile),false);
+  assert.equal(confirmTetherSignal(profile),true);
+  assert.equal(confirmTetherSignal(profile),false);
   assert.equal(recordTether(profile,true,tetherGates.upper,0.94),false);
+  recordTether(profile,false,tetherGates.practice,0.92);
+  assert.equal(tetherSignalReady(JSON.parse(JSON.stringify(profile))),true);
 
   const lower = {...profile,lightTrace:undefined,tetherRun:undefined};
   for (const cell of [13,19,20,14,15,16,22,28,29,23,17,11,5]) traceAction(lower,true,{type:'cell',cell});
@@ -329,6 +335,7 @@ test('the tether launches along its tangent, accepts the right release window, a
   assert.equal(recordTether(profile,true,tetherGates.upper,0.92),false);
   assert.equal(profile.tetherRun,undefined);
   assert.equal(recordTether(profile,false,tetherGates.practice,0.92),false);
+  assert.equal(confirmTetherSignal(profile),false);
   const first = tetherBest(profile,'practice');
   assert.ok(first>1000);
   recordTether(profile,false,tetherGates.practice,4.22);

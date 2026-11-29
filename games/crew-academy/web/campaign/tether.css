@@ -2,11 +2,12 @@
 .tether-header { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .tether-header h1 { font-size: clamp(1.8rem, 4.8vw, 3.5rem); line-height: 1.1; letter-spacing: -.045em; }
 .tether-card { padding: clamp(10px, 2.3vw, 18px); border-radius: 13px; border: 1px solid #5d6479; background: #212838; }
-.tether-card[hidden], #trace-to-tether[hidden] { display: none; }
+.tether-card[hidden], .tether-card [hidden], #trace-to-tether[hidden] { display: none; }
 .tether-intro, .tether-controls, .tether-links { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
 .tether-intro { justify-content: space-between; margin-bottom: 8px; }
 .tether-intro h2 { color: #a3f0d6; font-size: clamp(1.1rem, 2vw, 1.35rem); }
 .tether-intro p, .tether-help { color: #cdd9e2; }
+.tether-stage { position: relative; overflow: hidden; border-radius: 9px; }
 .tether-scene {
   display: block; height: auto; width: 100%; aspect-ratio: 480 / 268;
   border: 1px solid #566779; border-radius: 9px;
@@ -17,11 +18,27 @@
 #tether-hold[data-release="true"] { background: #a0f8d7; color: #152e31; border-color: #c5fff0; }
 #tether-hold[aria-disabled="true"] { opacity: .75; }
 .tether-status { font-size: .94rem; color: #f1e7d6; }
+.tether-status:empty { display: none; }
 .tether-help { margin-top: 8px; font-size: .9rem; }
 .tether-links { margin-top: 9px; }
+.tether-result { border: 1px solid #638d86; border-radius: 9px; background: #243b45; padding: 12px; margin-top: 9px; }
+.tether-result h3 { color: #a3f0d6; font-size: 1.12rem; }
+.tether-result p { margin-top: 3px; }
+.tether-result[data-outcome="missed"] { border-color: #a58b6b; background: #38333e; }
+.tether-result[data-outcome="missed"] h3 { color: #ffcf98; }
+.tether-signal-flash { display: none; position: absolute; top: 33%; right: 9%; pointer-events: none; border: 2px solid #8ff6d7; border-radius: 50%; width: 26px; height: 26px; box-shadow: 0 0 15px #81f2c9; }
+.tether-stage[data-signal="sent"] .tether-signal-flash { display: block; animation: tether-signal .85s ease-out both; }
+@keyframes tether-signal {
+  0% { right: 9%; transform: scale(.65); opacity: .95; }
+  85% { right: 79%; transform: scale(1.8); opacity: .75; }
+  100% { right: 79%; transform: scale(2); opacity: 0; }
+}
 #trace-to-tether { align-self: start; justify-self: start; }
 @media (max-width: 560px) {
   .tether-intro { gap: 3px; }
   .tether-controls { display: grid; gap: 7px; }
   #tether-hold { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tether-stage[data-signal="sent"] .tether-signal-flash { animation: none; }
 }
