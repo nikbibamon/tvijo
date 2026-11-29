@@ -11,6 +11,8 @@ import {traceAward,traceStoryStatus} from './light-trace.js';
 import {pulseAward} from './pulse-run.js';
 import {pulseAwardEarned} from './pulse-waves.js';
 import {tetherAward,tetherStoryStatus} from './tether.js';
+import {benchRoute,gardenBadge,gardenRoute,gardenStatus} from './orbital-shift.js';
+import {caseAwards,caseStatus,islandNode,pierNode,stampNode,stampRoute,stampStatus,storyRoute} from './chronics_centavra/case.js';
 
 export const slices = [
   {id:'centaur',name:'Центавр',caption:'Царская семья'},
@@ -85,7 +87,22 @@ export const nodes = [
     summary:'По карте Лиры Ян выбирает шлюз и ставит опору снаружи станции.',
     mechanic:'Удерживай трос, отпусти в подходящий момент и долети по инерции.',
     find:tetherAward.name,play:'#tether-2025'},
+  {id:'greenhouse-2025',slice:'space',detour:true,title:'Оранжерея станции',when:'Орбита · 2025',image:art('orbital-greenhouse'),
+    summary:'Лира заметила, что один лоток мигает, а второй заливает водой.',
+    mechanic:'Найди неисправный лоток, доставь кассету с ростками и направь воду через свободный отвод.',play:gardenRoute},
+  {id:'orbit-workshop',slice:'space',detour:true,title:'Мастерская орбиты',when:'Орбита · 2025',image:art('engine-room'),
+    summary:'Ян оставил одно свободное крепление. Реши, какую работу поручить станции.',
+    mechanic:'Собери курьера или фильтр и испытай модуль на следующей смене.',find:gardenBadge.name,play:benchRoute},
   ...letterScenes,
+  {id:pierNode,slice:'letter',title:'Причал, которого нет',when:'Северный канал · 2025',
+    image:'./campaign/chronics_centavra/art/arch-2025.webp',summary:'Два звонка приводят Яна и Элину к следам старого причала.',
+    mechanic:'Предъяви запись, сверь оттиск и линию воды, найди лоцманский диск.',find:caseAwards.disc.name,play:storyRoute},
+  {id:islandNode,slice:'letter',title:'Остров двух приливов',when:'Остров · 1716',
+    image:'./campaign/chronics_centavra/art/harbor.webp',summary:'Герои находят мастера по трём насечкам и открывают путь шхуне.',
+    mechanic:'Проведи шлюпку мимо рифов, зажги маяк и оставь схему для будущих лоцманов.',find:caseAwards.scheme.name,play:storyRoute},
+  {id:stampNode,slice:'letter',detour:true,title:caseAwards.stamp.name,when:'Архив у канала · 2025',
+    image:'./campaign/chronics_centavra/art/archive.webp',summary:'Расположение насечек на оттиске помогает найти настил Руты в 1716 году.',
+    mechanic:'Найди оттиск и лоцманский диск, затем совмести две точки и риску со старым снимком.',find:caseAwards.stamp.name,play:stampRoute},
   {id:'pulse-run',slice:'arcade',title:'Импульсный отсек',when:'Полигон Академии',image:art('habitat'),
     portrait:'./art/crew/robot.webp',summary:'Робот удерживает отсек против всё более многочисленных волн дронов.',
     mechanic:'Ставь бомбы, уходи за угол и отключи 12 дронов. Каждая новая волна усиливает взрыв до пяти клеток.',
@@ -118,10 +135,17 @@ export const links = [
   edge('relay-2025','habitat-2025','В ответ на сигнал Земля просит открыть жилой отсек'),
   edge('habitat-2025','trace-2025','В жилом модуле Лира обнаруживает сигнал будущей станции'),
   edge('trace-2025','tether-2025','Схема Лиры показывает Яну открытый шлюз внешней фермы'),
+  edge('tether-2025','greenhouse-2025','После проверки антенны Лира вызывает Яна в оранжерею'),
+  edge('greenhouse-2025','orbit-workshop','Два выполненных заказа открывают верстак'),
   edge('habitat-2025','archive-1998','Письмо из жилого модуля приводит Яна к архиву'),
   edge('archive-1998','canal-1968','Штамп Северного канала подсказывает год на Семейных часах'),
   edge('canal-1968','return-1998','Капсула остаётся над уровнем воды до возвращения'),
-  edge('return-1998','voices-2025','Ян привозит Лире голоса Северного канала')
+  edge('return-1998','voices-2025','Ян привозит Лире голоса Северного канала'),
+  edge('voices-2025',pierNode,'Лира слышит на записи два звонка'),
+  edge(pierNode,islandNode,'По насечкам диска Часы находят 1716 год'),
+  edge(pierNode,stampNode,'После находки диска Элина сравнивает снимок и оттиск'),
+  edge(stampNode,islandNode,'Правая риска указывает на настил Руты'),
+  edge(islandNode,pierNode,'Следы на плите сохраняются к 2025 году')
 ];
 export const related = id=>links.filter(link=>link.from===id||link.to===id);
 const familyOrder = ['separation','program','selena-home','lira','lira-relay','orian-home','yan','yan-duct','relay-2025','habitat-2025'];
@@ -140,10 +164,16 @@ export function mapProgress(profile) {
   for (const id of familyOrder) items.set(id,found?familySceneStatus(family,id):'locked');
   items.set('trace-2025',traceStoryStatus(profile));
   items.set('tether-2025',tetherStoryStatus(profile));
+  items.set('greenhouse-2025',gardenStatus(profile));
+  items.set('orbit-workshop',gardenStatus(profile,true));
   const letter = letterRun(profile);
   for (const {id} of letterScenes) items.set(id,letterStatus(letter,id));
+  items.set(pierNode,caseStatus(profile));
+  items.set(islandNode,caseStatus(profile,true));
+  items.set(stampNode,stampStatus(profile));
   items.set('pulse-run',pulseAwardEarned(profile)?'done':'ready');
-  const next = found ? familyOrder.find(id=>items.get(id)==='ready')??letterNext(letter)
+  const caseNext = [pierNode,islandNode].find(id=>items.get(id)==='ready');
+  const next = found ? familyOrder.find(id=>items.get(id)==='ready')??caseNext??letterNext(letter)
     : earth[Math.min(stopped,earth.length-1)].id;
   return {items,next};
 }

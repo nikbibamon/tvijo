@@ -177,7 +177,7 @@ export function mountLetter() {
     }
     task('Голоса сохранены',speech('lira','По описи конверт доставили с Земли вместе с бумагами архива. Теперь к нему добавились сами голоса.'),
       speech('yan','А Элина дописала на обороте: «Четверг остаётся в силе».'),
-      link('К карте хроник','#routes/voices-2025',true),link('К Элине в 1998-й','#letter/return'));
+      link('Дальше · Два звонка','#two-tides',true),link('К карте хроник','#routes/voices-2025'),link('К Элине в 1998-й','#letter/return'));
   }
 
   function render(motion,restoreFocus=false) {

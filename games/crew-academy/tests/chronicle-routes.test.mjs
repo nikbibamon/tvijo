@@ -26,7 +26,7 @@ function engineReady(profile) {
 
 test('route graph references real scenes and keeps the 2041 excursion off the family-to-2025 branch',()=>{
   assert.equal(new Set(nodes.map(node=>node.id)).size,nodes.length);
-  assert.equal(nodes.length,30);
+  assert.equal(nodes.length,35);
   assert.deepEqual(nodes.filter(node=>node.slice==='earth'&&!node.detour).map(node=>node.id),scenes.map(scene=>scene.id));
   for (const {from,to,reason} of links) {
     assert.ok(sceneById(from),from);
@@ -39,7 +39,7 @@ test('route graph references real scenes and keeps the 2041 excursion off the fa
   assert.deepEqual(related('habitat-2025').filter(x=>x.to==='habitat-2025').map(x=>x.from),['relay-2025']);
   assert.deepEqual(related('archive-1998').filter(x=>x.to==='archive-1998').map(x=>x.from),['habitat-2025']);
   assert.deepEqual(related('trace-2025').filter(x=>x.to==='trace-2025').map(x=>x.from),['habitat-2025']);
-  assert.deepEqual(related('tether-2025').map(x=>x.from),['trace-2025']);
+  assert.deepEqual(related('tether-2025').filter(x=>x.to==='tether-2025').map(x=>x.from),['trace-2025']);
   assert.deepEqual(related('separation').filter(x=>x.to==='separation').map(x=>x.from),['vault']);
   assert.ok(related('vault').some(x=>x.to==='light-future'));
   assert.equal(mapProgress({}).next,'museum');
@@ -267,11 +267,22 @@ test('the optional letter branch preserves clues, refuses premature jumps, and c
   assert.match(act(back,'recover').entry,/договорились о свидании/);
   assert.equal(act(back,'recover').entry,undefined);
   assert.equal(mapProgress(profile).next,orbit);
+  assert.equal(mapProgress(profile).items.get('two-tides-pier'),'locked');
+  assert.equal(mapProgress(profile).items.get('two-tides-island'),'locked');
   assert.match(act(orbit,'share').entry,/голоса Северного канала сохранены/);
   reload();
   assert.equal(letterRun(profile).shared,true);
   assert.equal(act(orbit,'share').entry,undefined);
   assert.ok([start,canal,back,orbit].every(id=>mapProgress(profile).items.get(id)==='done'));
+  assert.equal(mapProgress(profile).next,'two-tides-pier');
+  assert.equal(mapProgress(profile).items.get('two-tides-pier'),'ready');
+  assert.equal(mapProgress(profile).items.get('two-tides-island'),'locked');
+  assert.equal(mapProgress(profile).items.get('two-tides-stamp'),'locked');
+  profile.chronicsCentavra = {v:1,done:['b3_arch','b7_niche']};
+  assert.equal(mapProgress(profile).items.get('two-tides-stamp'),'ready');
+  profile.chronicsCentavra.done.push('b9_stamp');
+  assert.equal(mapProgress(profile).items.get('two-tides-stamp'),'done');
+  assert.equal(mapProgress(profile).next,'two-tides-pier');
   change(profile,'habitat',{input:'replay'});
   assert.equal(letterRun(profile).shared,true);
 });
@@ -309,11 +320,14 @@ test('the orbital trace unlocks with the habitat key and retains one reward inde
   profile.tetherRun = JSON.parse(JSON.stringify(profile.tetherRun));
   assert.equal(mapProgress(profile).items.get('tether-2025'),'done');
   assert.equal(tetherSignalReady(profile),false);
+  assert.equal(mapProgress(profile).items.get('greenhouse-2025'),'locked');
   assert.equal(confirmTetherSignal(profile),true);
   assert.equal(confirmTetherSignal(profile),false);
   assert.equal(recordTether(profile,true,tetherGates.upper,0.94),false);
   recordTether(profile,false,tetherGates.practice,0.92);
   assert.equal(tetherSignalReady(JSON.parse(JSON.stringify(profile))),true);
+  assert.equal(mapProgress(profile).items.get('greenhouse-2025'),'ready');
+  assert.equal(mapProgress(profile).items.get('orbit-workshop'),'locked');
 
   const lower = {...profile,lightTrace:undefined,tetherRun:undefined};
   for (const cell of [13,19,20,14,15,16,22,28,29,23,17,11,5]) traceAction(lower,true,{type:'cell',cell});

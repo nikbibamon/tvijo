@@ -148,6 +148,7 @@ export function mountTether() {
     signalButton.hidden = !won || !story || connected;
     signalButton.disabled = savingSignal || (story && tetherStoryStatus(state)!=='done');
     el('retry').disabled = savingSignal;
+    el('garden').hidden = !won || !story || !connected;
     next.hidden = !won || (story && !connected);
     if (!next.hidden && story) {
       const letter = letterRun(state);
