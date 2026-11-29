@@ -8,6 +8,7 @@ import {flight} from '../web/playground/flight.js';
 import {openPassages} from '../web/campaign/habitat.js';
 import {letterAction,letterRun,letterStatus} from '../web/campaign/letter-adventure.js';
 import {traceAction,traceLevels,traceReadout,traceView} from '../web/campaign/light-trace.js';
+import {confirmTetherSignal,recordTether,tetherBest,tetherFlight,tetherGate,tetherGates,tetherPosition,tetherSignalReady} from '../web/campaign/tether.js';
 import {wirePlan} from '../web/playground/wire.js';
 
 const settledRiver = ()=>({balance:100,riverChronicle:{v:1,step:scenes.length-1,choiceCount:1,cleared:true}});
@@ -25,7 +26,7 @@ function engineReady(profile) {
 
 test('route graph references real scenes and keeps the 2041 excursion off the family-to-2025 branch',()=>{
   assert.equal(new Set(nodes.map(node=>node.id)).size,nodes.length);
-  assert.equal(nodes.length,28);
+  assert.equal(nodes.length,30);
   assert.deepEqual(nodes.filter(node=>node.slice==='earth'&&!node.detour).map(node=>node.id),scenes.map(scene=>scene.id));
   for (const {from,to,reason} of links) {
     assert.ok(sceneById(from),from);
@@ -37,10 +38,13 @@ test('route graph references real scenes and keeps the 2041 excursion off the fa
     ['lira-relay','program','yan-duct']);
   assert.deepEqual(related('habitat-2025').filter(x=>x.to==='habitat-2025').map(x=>x.from),['relay-2025']);
   assert.deepEqual(related('archive-1998').filter(x=>x.to==='archive-1998').map(x=>x.from),['habitat-2025']);
-  assert.deepEqual(related('trace-2025').map(x=>x.from),['habitat-2025']);
+  assert.deepEqual(related('trace-2025').filter(x=>x.to==='trace-2025').map(x=>x.from),['habitat-2025']);
+  assert.deepEqual(related('tether-2025').map(x=>x.from),['trace-2025']);
   assert.deepEqual(related('separation').filter(x=>x.to==='separation').map(x=>x.from),['vault']);
   assert.ok(related('vault').some(x=>x.to==='light-future'));
   assert.equal(mapProgress({}).next,'museum');
+  assert.equal(mapProgress({}).items.get('pulse-run'),'ready');
+  assert.equal(mapProgress({pulseRun:{v:1,best:[11000,null]}}).items.get('pulse-run'),'done');
   assert.equal(mapProgress({}).items.get('separation'),'locked');
   assert.equal(mapProgress(settledRiver()).next,'separation');
 });
@@ -295,6 +299,49 @@ test('the orbital trace unlocks with the habitat key and retains one reward inde
   traceAction(profile,true,{type:'reset'});
   for (const cell of traceSolutions[2]) assert.equal(tap(cell).entry,undefined);
   assert.equal(mapProgress(profile).items.get('trace-2025'),'done');
+  assert.equal(profile.balance,100);
+  assert.equal(mapProgress(profile).items.get('tether-2025'),'ready');
+  assert.equal(confirmTetherSignal(profile),false);
+  assert.equal(tetherGate(profile,true),tetherGates.upper);
+  assert.equal(recordTether(profile,true,tetherGates.lower,0.92),false);
+  assert.equal(recordTether(profile,true,tetherGates.upper,0.92),true);
+  profile.tetherRun = JSON.parse(JSON.stringify(profile.tetherRun));
+  assert.equal(mapProgress(profile).items.get('tether-2025'),'done');
+  assert.equal(tetherSignalReady(profile),false);
+  assert.equal(confirmTetherSignal(profile),true);
+  assert.equal(confirmTetherSignal(profile),false);
+  assert.equal(recordTether(profile,true,tetherGates.upper,0.94),false);
+  recordTether(profile,false,tetherGates.practice,0.92);
+  assert.equal(tetherSignalReady(JSON.parse(JSON.stringify(profile))),true);
+
+  const lower = {...profile,lightTrace:undefined,tetherRun:undefined};
+  for (const cell of [13,19,20,14,15,16,22,28,29,23,17,11,5]) traceAction(lower,true,{type:'cell',cell});
+  assert.equal(mapProgress(lower).items.get('tether-2025'),'ready');
+  assert.equal(tetherGate(lower,true),tetherGates.lower);
+  assert.equal(recordTether(lower,true,tetherGates.lower,0.92),true);
+});
+
+test('the tether launches along its tangent, accepts the right release window, and keeps training separate',()=>{
+  for (const gate of Object.values(tetherGates)) {
+    const missed = tetherFlight(gate,0.1);
+    const flight = tetherFlight(gate,0.92);
+    assert.equal(missed.docked,false);
+    assert.equal(flight.docked,true);
+    const end = tetherPosition(flight,flight.duration);
+    assert.ok(Math.abs(end.x-gate.x)<1e-6);
+    assert.ok(end.y>gate.top && end.y<gate.bottom);
+  }
+  const profile = {balance:100,campaignScreen:'#journey'};
+  assert.equal(recordTether(profile,true,tetherGates.upper,0.92),false);
+  assert.equal(profile.tetherRun,undefined);
+  assert.equal(recordTether(profile,false,tetherGates.practice,0.92),false);
+  assert.equal(confirmTetherSignal(profile),false);
+  const first = tetherBest(profile,'practice');
+  assert.ok(first>1000);
+  recordTether(profile,false,tetherGates.practice,4.22);
+  assert.equal(tetherBest(profile,'practice'),first);
+  assert.equal(mapProgress(profile).items.get('tether-2025'),'locked');
+  assert.equal(profile.campaignScreen,'#journey');
   assert.equal(profile.balance,100);
 });
 test('the two family branches can be played in either order and grant both distinct prerequisites',()=>{

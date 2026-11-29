@@ -8,13 +8,16 @@ import {relayAwards} from './family-relay.js';
 import {habitatAwards} from './habitat.js';
 import {letterNext,letterRun,letterScenes,letterStatus,letterTitle} from './letter-adventure.js';
 import {traceAward,traceStoryStatus} from './light-trace.js';
+import {pulseAward,pulseBests} from './pulse-run.js';
+import {tetherAward,tetherStoryStatus} from './tether.js';
 
 export const slices = [
   {id:'centaur',name:'Центавр',caption:'Царская семья'},
   {id:'earth',name:'Земля',caption:'Институт и Египет'},
   {id:'family',name:'Семьи',caption:'Два дома и два пути'},
   {id:'space',name:'Космос',caption:'Программа 2025'},
-  {id:'letter',name:letterTitle,caption:'Параллельная история Яна'}
+  {id:'letter',name:letterTitle,caption:'Параллельная история Яна'},
+  {id:'arcade',name:'На время',caption:'Скоростной полигон'}
 ];
 
 const art = id=>'./campaign/art/'+id+'.webp';
@@ -77,7 +80,15 @@ export const nodes = [
     summary:'Сигнал из 2041 года помогает Лире найти путь к антенне.',
     mechanic:'Провести свет через метки, а через Семейные часы перейти в 2041 год.',
     find:traceAward.name,play:'#trace-2025'},
-  ...letterScenes
+  {id:'tether-2025',slice:'space',title:'Ян · Тросовой переход',when:'Орбита · 2025',image:art('orbital-2025'),portrait:'./art/crew/son.webp',
+    summary:'По карте Лиры Ян выбирает шлюз и ставит опору снаружи станции.',
+    mechanic:'Удерживай трос, отпусти в подходящий момент и долети по инерции.',
+    find:tetherAward.name,play:'#tether-2025'},
+  ...letterScenes,
+  {id:'pulse-run',slice:'arcade',title:'Импульсный отсек',when:'Полигон Академии',image:art('habitat'),
+    portrait:'./art/crew/robot.webp',summary:'Робот тренируется выносить энергоячейки до закрытия шлюза.',
+    mechanic:'Расчищай проходы импульсными маячками, уходи от волны и улучшай время в двух секторах.',
+    find:pulseAward.name,play:'#pulse-run'}
 ];
 const index = new Map(nodes.map(node=>[node.id,node]));
 export const sceneById = id=>index.get(id);
@@ -105,6 +116,7 @@ export const links = [
   edge('yan-duct','relay-2025','Схема определяет порядок питания'),
   edge('relay-2025','habitat-2025','В ответ на сигнал Земля просит открыть жилой отсек'),
   edge('habitat-2025','trace-2025','В жилом модуле Лира обнаруживает сигнал будущей станции'),
+  edge('trace-2025','tether-2025','Схема Лиры показывает Яну открытый шлюз внешней фермы'),
   edge('habitat-2025','archive-1998','Письмо из жилого модуля приводит Яна к архиву'),
   edge('archive-1998','canal-1968','Штамп Северного канала подсказывает год на Семейных часах'),
   edge('canal-1968','return-1998','Капсула остаётся над уровнем воды до возвращения'),
@@ -126,8 +138,10 @@ export function mapProgress(profile) {
   items.set('light-future',!found?'locked':light.signaled?'done':'ready');
   for (const id of familyOrder) items.set(id,found?familySceneStatus(family,id):'locked');
   items.set('trace-2025',traceStoryStatus(profile));
+  items.set('tether-2025',tetherStoryStatus(profile));
   const letter = letterRun(profile);
   for (const {id} of letterScenes) items.set(id,letterStatus(letter,id));
+  items.set('pulse-run',pulseBests(profile.pulseRun)[0]===null?'ready':'done');
   const next = found ? familyOrder.find(id=>items.get(id)==='ready')??letterNext(letter)
     : earth[Math.min(stopped,earth.length-1)].id;
   return {items,next};

@@ -9,7 +9,7 @@ const web = join(root,'web');
 const files = [
   'campaign','chronicles','clockwork','playground','fonts','art/crew','art/runners','art/tvijo.png',
   'expedition/expedition.css','expedition/mirror-path.js','catalog.js','crewLabels.js','domeRecording.js','flightAwards.js',
-  'narration.js','pixelAvatar.js','strategy.js','tvijoService.js','worlds.js'
+  'narration.js','pixelAvatar.js','sceneArt.js','strategy.js','tvijoService.js','worlds.js'
 ];
 const [page,clockwork,playground] = await Promise.all(['chronicles','clockwork','playground']
   .map(name=>readFile(join(web,name+'.html'),'utf8')));

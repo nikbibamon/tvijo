@@ -1,6 +1,7 @@
 import {state} from '../tvijoService.js';
 import {button,element} from '../playground/boards.js';
 import {mapProgress,nodes,related,sceneById,slices} from './chronicle-routes.js';
+import {tetherSignalReady} from './tether.js';
 
 const statuses = {ready:'Можно играть',done:'Пройдено',locked:'Откроется по сюжету'};
 const filterNames = [{id:'all',name:'Все линии'},...slices];
@@ -94,6 +95,7 @@ export function mountRouteMap() {
     play.href = selected.play;
     if (selected.play==='#journey') play.textContent = status==='locked'?'Продолжить экспедицию':'К главе «Чаша приливов»';
     else if (selected.play.startsWith('#stories/')) play.textContent = 'Начать или продолжить главу';
+    else if (selected.id==='tether-2025' && status==='done') play.textContent = tetherSignalReady(state)?'Открыть результат':'Проверить антенну';
     else if (status!=='locked' && selected.id.endsWith('-home')) play.textContent = 'Открыть домашнюю сцену';
     content.append(meta,identity,element('p','route-summary',selected.summary),
       element('p','route-mechanic',selected.mechanic));
