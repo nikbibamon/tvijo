@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./campaign/letter.css">
   <link rel="stylesheet" href="./campaign/light-trace.css">
   <link rel="stylesheet" href="./campaign/pulse.css">
+  <link rel="stylesheet" href="./campaign/chronics_centavra/story.css">
   <link rel="stylesheet" href="./campaign/tether.css">
 </head>
 <body class="ch-body camp-body">
@@ -135,6 +136,46 @@
           <a class="camp-button pulse-other" href="#tether">Тросовой переход</a>
         </aside>
       </div>
+    </section>
+    <section class="camp-panel chronis-panel" id="camp-chronis" data-campaign-panel="chronis" hidden>
+      <header class="chronis-header">
+        <div><p id="chronis-era">Северный канал</p><h1 tabindex="-1">Два звонка</h1></div>
+        <button class="camp-button" type="button" id="chronis-book-open" hidden>Блокнот Элины</button>
+      </header>
+      <p id="chronis-state">Загружаем дело…</p>
+      <div id="chronis-play" hidden>
+        <dl class="chronis-case" aria-label="Карточка дела">
+          <div><dt>Где мы</dt><dd id="chronis-where"></dd></div>
+          <div><dt>Что нашли</dt><dd id="chronis-found"></dd></div>
+          <div><dt>Что дальше</dt><dd id="chronis-next"></dd></div>
+        </dl>
+        <div class="chronis-layout">
+          <div class="chronis-stage" id="chronis-stage" tabindex="0" aria-label="Локация">
+            <div class="chronis-art" id="chronis-art" aria-hidden="true"></div>
+            <div class="chronis-visual" id="chronis-visual"></div>
+            <button class="chronis-pin" type="button" id="chronis-pin" hidden></button>
+          </div>
+          <aside class="chronis-controls" aria-label="Действия">
+            <p class="chronis-speaker" id="chronis-speaker"></p>
+            <p class="chronis-line" id="chronis-line"></p>
+            <div id="chronis-actions" class="chronis-actions"></div>
+            <p id="chronis-feedback" role="status" aria-live="polite"></p>
+            <div id="chronis-helpers" class="chronis-helpers"></div>
+          </aside>
+        </div>
+      </div>
+      <dialog class="camp-notes chronis-notes" id="chronis-book" aria-labelledby="chronis-book-title">
+        <form method="dialog" class="camp-note-head">
+          <h2 id="chronis-book-title">Блокнот Элины</h2>
+          <button class="camp-button" type="submit">Закрыть</button>
+        </form>
+        <div class="chronis-helpers" id="chronis-book-tabs" role="group" aria-label="Страницы блокнота">
+          <button class="camp-button" type="button" data-tab="people">Люди</button>
+          <button class="camp-button" type="button" data-tab="places">Места</button>
+          <button class="camp-button" type="button" data-tab="signs">Знаки</button>
+        </div>
+        <div id="chronis-book-body"></div>
+      </dialog>
     </section>
     <section class="camp-panel" id="camp-letter" data-campaign-panel="letter" hidden>
       <div class="route-header route-path-header">

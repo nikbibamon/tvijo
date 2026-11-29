@@ -1,0 +1,186 @@
+.chronis-panel {
+  --chronis-panel: #20362f;
+  --chronis-line: #586f62;
+  --chronis-gold: #ffdb94;
+  --chronis-mint: #a9e7c9;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.chronis-header {display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 12px}
+.chronis-header h1 {font-family: Georgia, serif; font-size: clamp(2rem,5vw,3.4rem); color: #fff1d6; line-height: 1.05}
+.chronis-header p,.chronis-speaker {color: var(--chronis-mint); font-size: .875rem}
+.chronis-panel [hidden] {display: none}
+.chronis-case {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);
+  margin: 0 0 10px; background: #23352e; border: 1px solid var(--chronis-line); border-radius: 10px; overflow: hidden;
+}
+.chronis-case div {padding: 8px 12px; min-width: 0}
+.chronis-case div+div {border-left: 1px solid #476054}
+.chronis-case dt {margin: 0 0 2px; color: var(--chronis-mint); font-size: .81rem; font-weight: 700}
+.chronis-case dd {margin: 0; color: #fff2dc; font-size: .938rem; line-height: 1.25; overflow-wrap: anywhere}
+.chronis-layout {
+  display: grid; grid-template-columns: minmax(0,2.18fr) minmax(272px,1fr); gap: 10px; align-items: start;
+}
+.chronis-stage {
+  isolation: isolate; position: relative; min-width: 0; overflow: hidden; aspect-ratio: 16/9;
+  border: 1px solid #a98a63; border-radius: 11px; background: #293c3a;
+}
+.chronis-stage:focus-visible {outline: 3px solid var(--chronis-mint); outline-offset: 2px}
+.chronis-art,.chronis-visual {position: absolute; inset: 0; pointer-events: none}
+.chronis-background,.chronis-past {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.chronis-past {animation: chronis-time .85s ease-out both}
+@keyframes chronis-time {from {opacity: .1; clip-path: inset(0 100% 0 0)} to {opacity: 1; clip-path: inset(0)}}
+.chronis-actor {
+  position: absolute; bottom: 7%; height: 43%; width: auto; left: var(--position);
+  translate: -50% 0; transition: left .34s ease-out; filter: drop-shadow(2px 4px 3px #11190eb0);
+}
+.chronis-actor[data-walk] {animation: chronis-step .18s ease-in-out alternate infinite}
+@keyframes chronis-step {to {translate: -50% -4%}}
+.chronis-pin {
+  position: absolute; top: var(--y); left: var(--x); translate: -50% -50%;
+  width: 46px; height: 46px; min-height: 44px; border: 2px solid #ffdda5;
+  background: #302b22ec; color: #fff7e3; border-radius: 50%; cursor: pointer; font-size: 1.25rem;
+}
+.chronis-pin[data-guide],.chronis-stage[data-show] .chronis-pin {
+  background: #594132; box-shadow: 0 0 0 4px #f6ca7152,0 0 24px #ffce74ab;
+}
+.chronis-controls {
+  min-width: 0; padding: 13px; display: grid; gap: 8px;
+  border: 1px solid var(--chronis-line); border-radius: 11px; background: var(--chronis-panel);
+}
+.chronis-line {
+  min-height: 2.35em; padding-left: 9px; border-left: 2px solid #bca27a;
+  font-size: .95rem; line-height: 1.36; color: #fff0d6;
+}
+.chronis-actions {display: grid; gap: 6px}
+.chronis-actions .camp-button {display: block; width: 100%; text-align: left}
+.chronis-actions[data-show] {outline: 2px solid var(--chronis-gold); outline-offset: 3px; border-radius: 5px}
+.chronis-panel .camp-button {min-height: 44px; white-space: normal}
+.chronis-panel .camp-button[aria-pressed=true] {border-color: var(--chronis-mint); background: #3c5447; color: #fff5d3}
+.chronis-panel .camp-primary {color: #1d2117; background: var(--chronis-gold); border-color: #ffe6a8}
+#chronis-feedback {min-height: 1.3em; color: var(--chronis-mint); font-size: .925rem; line-height: 1.32}
+.chronis-helpers {display: flex; gap: 5px; flex-wrap: wrap}
+.chronis-helpers .camp-button {font-size: .875rem; padding-inline: 9px}
+.chronis-mark {
+  position: absolute; border: 1px solid #c9b78a; border-radius: 6px; background: #223128ee;
+  color: #fff1d1; padding: 5px 8px; font-size: .875rem; line-height: 1.24; font-weight: 650;
+}
+.chronis-mark {left: 9px; top: 9px}
+.chronis-mark[data-bottom] {top: auto; bottom: 8px}
+.chronis-visual[data-effect=bells] .chronis-mark {animation: chronis-confirm .55s ease-out}
+@keyframes chronis-confirm {0% {opacity: .4; transform: scale(.96)}}
+.chronis-water-mark {
+  position: absolute; left: 53%; top: 59%; display: grid; width: 30%; gap: 6px; color: #fef5df;
+  font-weight: 700; font-size: clamp(.7rem,1.6vw,.875rem);
+}
+.chronis-stone-line,.chronis-water-line {
+  display: flex; align-items: center; gap: 6px; padding: 2px 6px; background: #192b34e6; border-radius: 4px;
+}
+.chronis-stone-line::before,.chronis-water-line::before {
+  content: ''; flex: 1; height: 4px; border-radius: 3px; background: #80d0f1; box-shadow: 0 0 8px #438fac;
+}
+.chronis-water-line::before {opacity: .63; transform-origin: left; animation: chronis-water 1.2s ease-in-out alternate infinite}
+@keyframes chronis-water {to {transform: scaleX(.7) skew(-22deg)}}
+.chronis-slots {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+  position: absolute; inset: auto 8px 8px; gap: 5px;
+}
+.chronis-slots span {
+  align-content: center; min-height: 38px; padding: 4px 6px; border: 1px solid #b6ae8f;
+  border-radius: 5px; background: #192922ed; color: #fff4d7; font-size: .81rem;
+}
+.chronis-slots span[data-filled] {border-color: var(--chronis-mint); color: var(--chronis-mint)}
+.chronis-map {
+  position: absolute; inset: 16% 9% 26%; border: 2px solid #a48b5a; border-radius: 6px;
+  color: #232d20; background:
+    linear-gradient(0deg,#407879 0 24%,transparent 24%),
+    repeating-linear-gradient(90deg,#c9b583 0 2px,transparent 2px 19%),
+    linear-gradient(#daca98,#b9aa7d);
+}
+.chronis-map .map-arch {
+  position: absolute; left: 43%; top: 22%; width: 14%; height: 54%;
+  border: 4px solid #424735; border-bottom: 0; border-radius: 60% 60% 0 0;
+}
+.chronis-map .map-tag {position: absolute; font-size: clamp(.7rem,1.65vw,.94rem); font-weight: 750}
+.map-tag[data-place=left] {left: 8%; top: 39%}
+.map-tag[data-place=wet] {right: 6%; bottom: 3%; color: #fff6dc}
+.map-tag[data-place=upper] {right: 6%; top: 27%}
+.chronis-dials {
+  position: absolute; width: 32%; aspect-ratio: 1; left: 50%; top: 50%; translate: -50% -50%;
+  border-radius: 50%; background: radial-gradient(circle,#7f5529,#d2a45c 66%,#593d20); box-shadow: 0 5px 18px #100901ad;
+}
+.chronis-dials i {
+  position: absolute; inset: var(--edge); border: 3px double #f8ddb2; border-radius: 50%; transform: rotate(-45deg);
+  transition: transform .24s ease; font-style: normal;
+}
+.chronis-dials i[data-set] {transform: rotate(0); border-color: #fffaad}
+.chronis-dials i::before {content: "●"; position: absolute; color: #372b23; left: 48%; top: -10px}
+.chronis-gate {
+  position: absolute; inset: 26% 33% 22%; border-radius: 36% 36% 2px 2px;
+  background: repeating-linear-gradient(90deg,#ab997b 0 4%,#342d2633 4% 16%); border: 2px solid #a89777;
+  transform-origin: top; transition: scale .38s ease-out;
+}
+.chronis-gate[data-open] {scale: 1 .2; animation: chronis-lift .38s both}
+@keyframes chronis-lift {from {scale: 1 1}}
+.chronis-buoys {
+  position: absolute; inset: 17% 10% 17%; display: grid; grid-template-columns: repeat(3,1fr);
+  background: linear-gradient(157deg,#1d3c48d9,#28717dea); border: 1px solid #9ab2a3; border-radius: 10px;
+}
+.chronis-buoys i {position: relative; border-right: 1px dashed #b8d7be9c}
+.chronis-buoys i:last-child {border-right: 0}
+.chronis-buoys i::after {
+  content: "×"; font: 700 1.15rem system-ui; position: absolute; left: 50%; top: 32%; translate: -50% -50%;
+  width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #e2ba98;
+  border-radius: 50%; background: #764c3a; color: #fff1d6;
+}
+.chronis-buoys i[data-open]::after {content: "✓"; background: #c2ecd4; border: 1px solid #fff0b9; color: #204231}
+.chronis-buoys[data-unmarked] i::after {content: "·"; background: #4c6260; color: #f4ebcc}
+.chronis-boat {
+  position: absolute; left: var(--lane,50%); bottom: 16%; translate: -50% 0;
+  width: 8%; height: 16%; border-radius: 58% 58% 43% 43%;
+  border: 2px solid #eacf9a; background: repeating-linear-gradient(#b97c4c 0 4px,#795136 4px 7px);
+  box-shadow: 0 3px 7px #1727219c;
+}
+.chronis-beam {
+  position: absolute; inset: 17% 17% 30% 28%; background: linear-gradient(110deg,#f8df8755,#fff6b9c4);
+  clip-path: polygon(100% 7%,100% 18%,0 94%,8% 70%);
+}
+.chronis-visual[data-effect=flash] .chronis-beam {animation: chronis-flash .48s both}
+@keyframes chronis-flash {from {opacity: 0} 55% {opacity: 1} to {opacity: .55}}
+.chronis-schooner {
+  position: absolute; top: 55%; left: 53%; width: 8%; height: 12%;
+  background: #f7e7b6; clip-path: polygon(51% 0,78% 56%,61% 56%,100% 64%,83% 92%,17% 92%,0 67%,44% 56%);
+  animation: chronis-voyage 1.4s ease-out both;
+}
+@keyframes chronis-voyage {from {translate: 62% -24%; scale: .6}}
+.chronis-plate {
+  position: absolute; top: 51%; left: 58%; translate: -50% -50%; rotate: -3deg;
+  display: grid; grid-template-columns: 2fr 1fr; place-items: center; width: 32%; padding: 3%;
+  border: 3px double #74684d; border-radius: 22% 17% 12% 10% / 13% 18% 11% 16%;
+  background: radial-gradient(ellipse at 32% 8%,#cebb8b,#998667); color: #2a2c24;
+  box-shadow: 3px 6px 18px #121813c4; font: 700 clamp(.875rem,2.9vw,1.75rem) Georgia,serif;
+}
+.chronis-route-signs {grid-column: 1/-1; letter-spacing: .14em}
+.chronis-third-mark {color: #4b4135; opacity: .74}
+.chronis-notes {width: min(500px,calc(100% - 24px))}
+.chronis-notes .chronis-helpers {margin: 10px 0}
+#chronis-book-body ul {padding-inline-start: 18px}
+#chronis-book-body li+li {margin-top: 6px}
+.chronis-clock {width: 100%; accent-color: var(--chronis-gold)}
+@media (max-width: 760px) {
+  .chronis-layout {grid-template-columns: minmax(0,1fr)}
+  .chronis-header {align-items: center; margin-bottom: 8px}
+  .chronis-header h1 {font-size: 1.9rem}
+  .chronis-header .camp-button {font-size: .83rem; padding-inline: 7px}
+  .chronis-case {grid-template-columns: minmax(0,1fr) minmax(0,1.12fr)}
+  .chronis-case div {padding: 6px 8px}
+  .chronis-case div:last-child {grid-column: 1/-1; border: 0; border-top: 1px solid #476054}
+  .chronis-case dd {font-size: .875rem}
+  .chronis-controls {padding: 9px}
+  .chronis-mark {font-size: .78rem}
+}
+@media (prefers-reduced-motion: reduce) {
+  .chronis-stage * {animation: none!important; transition: none!important}
+}

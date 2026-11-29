@@ -26,7 +26,7 @@ function engineReady(profile) {
 
 test('route graph references real scenes and keeps the 2041 excursion off the family-to-2025 branch',()=>{
   assert.equal(new Set(nodes.map(node=>node.id)).size,nodes.length);
-  assert.equal(nodes.length,30);
+  assert.equal(nodes.length,32);
   assert.deepEqual(nodes.filter(node=>node.slice==='earth'&&!node.detour).map(node=>node.id),scenes.map(scene=>scene.id));
   for (const {from,to,reason} of links) {
     assert.ok(sceneById(from),from);
@@ -267,11 +267,16 @@ test('the optional letter branch preserves clues, refuses premature jumps, and c
   assert.match(act(back,'recover').entry,/договорились о свидании/);
   assert.equal(act(back,'recover').entry,undefined);
   assert.equal(mapProgress(profile).next,orbit);
+  assert.equal(mapProgress(profile).items.get('two-tides-pier'),'locked');
+  assert.equal(mapProgress(profile).items.get('two-tides-island'),'locked');
   assert.match(act(orbit,'share').entry,/голоса Северного канала сохранены/);
   reload();
   assert.equal(letterRun(profile).shared,true);
   assert.equal(act(orbit,'share').entry,undefined);
   assert.ok([start,canal,back,orbit].every(id=>mapProgress(profile).items.get(id)==='done'));
+  assert.equal(mapProgress(profile).next,'two-tides-pier');
+  assert.equal(mapProgress(profile).items.get('two-tides-pier'),'ready');
+  assert.equal(mapProgress(profile).items.get('two-tides-island'),'locked');
   change(profile,'habitat',{input:'replay'});
   assert.equal(letterRun(profile).shared,true);
 });

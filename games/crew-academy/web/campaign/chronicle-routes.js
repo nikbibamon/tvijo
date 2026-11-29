@@ -11,6 +11,7 @@ import {traceAward,traceStoryStatus} from './light-trace.js';
 import {pulseAward} from './pulse-run.js';
 import {pulseAwardEarned} from './pulse-waves.js';
 import {tetherAward,tetherStoryStatus} from './tether.js';
+import {caseAwards,caseStatus,islandNode,pierNode,storyRoute} from './chronics_centavra/case.js';
 
 export const slices = [
   {id:'centaur',name:'Центавр',caption:'Царская семья'},
@@ -86,6 +87,12 @@ export const nodes = [
     mechanic:'Удерживай трос, отпусти в подходящий момент и долети по инерции.',
     find:tetherAward.name,play:'#tether-2025'},
   ...letterScenes,
+  {id:pierNode,slice:'letter',title:'Причал, которого нет',when:'Северный канал · 2025',
+    image:'./campaign/chronics_centavra/art/arch-2025.webp',summary:'Два звонка приводят Яна и Элину к следам старого причала.',
+    mechanic:'Предъяви запись, сверь оттиск и линию воды, найди лоцманский диск.',find:caseAwards.disc.name,play:storyRoute},
+  {id:islandNode,slice:'letter',title:'Остров двух приливов',when:'Остров · 1716',
+    image:'./campaign/chronics_centavra/art/harbor.webp',summary:'Герои находят мастера по трём насечкам и открывают путь шхуне.',
+    mechanic:'Проведи шлюпку мимо рифов, зажги маяк и оставь схему для будущих лоцманов.',find:caseAwards.scheme.name,play:storyRoute},
   {id:'pulse-run',slice:'arcade',title:'Импульсный отсек',when:'Полигон Академии',image:art('habitat'),
     portrait:'./art/crew/robot.webp',summary:'Робот удерживает отсек против всё более многочисленных волн дронов.',
     mechanic:'Ставь бомбы, уходи за угол и отключи 12 дронов. Каждая новая волна усиливает взрыв до пяти клеток.',
@@ -121,7 +128,10 @@ export const links = [
   edge('habitat-2025','archive-1998','Письмо из жилого модуля приводит Яна к архиву'),
   edge('archive-1998','canal-1968','Штамп Северного канала подсказывает год на Семейных часах'),
   edge('canal-1968','return-1998','Капсула остаётся над уровнем воды до возвращения'),
-  edge('return-1998','voices-2025','Ян привозит Лире голоса Северного канала')
+  edge('return-1998','voices-2025','Ян привозит Лире голоса Северного канала'),
+  edge('voices-2025',pierNode,'Лира слышит на записи два звонка'),
+  edge(pierNode,islandNode,'По насечкам диска Часы находят 1716 год'),
+  edge(islandNode,pierNode,'Следы на плите сохраняются к 2025 году')
 ];
 export const related = id=>links.filter(link=>link.from===id||link.to===id);
 const familyOrder = ['separation','program','selena-home','lira','lira-relay','orian-home','yan','yan-duct','relay-2025','habitat-2025'];
@@ -142,8 +152,11 @@ export function mapProgress(profile) {
   items.set('tether-2025',tetherStoryStatus(profile));
   const letter = letterRun(profile);
   for (const {id} of letterScenes) items.set(id,letterStatus(letter,id));
+  items.set(pierNode,caseStatus(profile));
+  items.set(islandNode,caseStatus(profile,true));
   items.set('pulse-run',pulseAwardEarned(profile)?'done':'ready');
-  const next = found ? familyOrder.find(id=>items.get(id)==='ready')??letterNext(letter)
+  const caseNext = [pierNode,islandNode].find(id=>items.get(id)==='ready');
+  const next = found ? familyOrder.find(id=>items.get(id)==='ready')??caseNext??letterNext(letter)
     : earth[Math.min(stopped,earth.length-1)].id;
   return {items,next};
 }
