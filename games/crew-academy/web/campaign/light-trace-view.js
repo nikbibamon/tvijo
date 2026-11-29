@@ -93,6 +93,7 @@ function mount() {
     el('next').hidden = story || !won || current === traceLevels.length - 1;
     el('next').onclick = () => perform({type: 'level', id: traceLevels[current + 1]?.id});
     el('result').hidden = !won;
+    document.getElementById('trace-to-tether').hidden = !story || storyStatus!=='done';
     el('result').textContent = story
       ? traceAward.name + ' в рюкзаке.'
       : 'Антенна на связи. Рекорд этой схемы — ' + best[level.id] + ' ходов.';

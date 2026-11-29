@@ -1,0 +1,27 @@
+#camp-tether { width: min(100%, 840px); margin-inline: auto; }
+.tether-header { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.tether-header h1 { font-size: clamp(1.8rem, 4.8vw, 3.5rem); line-height: 1.1; letter-spacing: -.045em; }
+.tether-card { padding: clamp(10px, 2.3vw, 18px); border-radius: 13px; border: 1px solid #5d6479; background: #212838; }
+.tether-card[hidden], #trace-to-tether[hidden] { display: none; }
+.tether-intro, .tether-controls, .tether-links { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+.tether-intro { justify-content: space-between; margin-bottom: 8px; }
+.tether-intro h2 { color: #a3f0d6; font-size: clamp(1.1rem, 2vw, 1.35rem); }
+.tether-intro p, .tether-help { color: #cdd9e2; }
+.tether-scene {
+  display: block; height: auto; width: 100%; aspect-ratio: 480 / 268;
+  border: 1px solid #566779; border-radius: 9px;
+  background: linear-gradient(#121929a6, #111b2ae8), url('./art/orbital-2025.webp') center / cover #121929;
+}
+.tether-controls { margin-top: 9px; }
+#tether-hold { min-width: 172px; min-height: 50px; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+#tether-hold[data-release="true"] { background: #a0f8d7; color: #152e31; border-color: #c5fff0; }
+#tether-hold[aria-disabled="true"] { opacity: .75; }
+.tether-status { font-size: .94rem; color: #f1e7d6; }
+.tether-help { margin-top: 8px; font-size: .9rem; }
+.tether-links { margin-top: 9px; }
+#trace-to-tether { align-self: start; justify-self: start; }
+@media (max-width: 560px) {
+  .tether-intro { gap: 3px; }
+  .tether-controls { display: grid; gap: 7px; }
+  #tether-hold { width: 100%; }
+}

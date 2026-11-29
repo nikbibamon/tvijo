@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./campaign/letter.css">
   <link rel="stylesheet" href="./campaign/light-trace.css">
   <link rel="stylesheet" href="./campaign/pulse.css">
+  <link rel="stylesheet" href="./campaign/tether.css">
 </head>
 <body class="ch-body camp-body">
   <header class="camp-header">
@@ -87,6 +88,7 @@
         <div>
           <h1 tabindex="-1">Импульсный отсек</h1>
           <p>Расчисти проходы, собери ячейки и успей к шлюзу.</p>
+          <a class="camp-button" href="#tether">Тросовой переход</a>
         </div>
         <div class="pulse-sectors" id="pulse-sectors" role="group" aria-label="Секторы">
           <button type="button" class="camp-button" aria-pressed="true">Грузовой док</button>
@@ -191,6 +193,7 @@
           <p class="trace-instructions" id="trace-instructions"></p>
           <p class="trace-status" id="trace-status" role="status"></p>
           <p class="trace-result" id="trace-result" role="status" hidden></p>
+          <a class="camp-button camp-primary" id="trace-to-tether" href="#tether-2025" hidden>К тросовому переходу Яна</a>
           <div class="trace-actions">
             <button class="camp-button" type="button" id="trace-undo">Шаг назад</button>
             <button class="camp-button" type="button" id="trace-reset">Заново</button>
@@ -198,6 +201,32 @@
             <button class="camp-button camp-primary" type="button" id="trace-next" hidden>Следующий уровень</button>
           </div>
         </div>
+      </div>
+    </section>
+    <section class="camp-panel" id="camp-tether" data-campaign-panel="tether" hidden>
+      <header class="tether-header">
+        <h1 tabindex="-1">Тросовой переход</h1>
+        <a class="camp-button" id="tether-back" href="#pulse-run">К скоростным играм</a>
+      </header>
+      <div class="tether-card" id="tether-locked" hidden>
+        <p>Сначала проведи сигнал Лиры к орбитальной антенне. Её схема покажет Яну открытый шлюз.</p>
+        <nav class="tether-links" aria-label="Маршруты к переходу">
+          <a class="camp-button camp-primary" href="#trace-2025">К световому следу Лиры</a>
+          <a class="camp-button" href="#tether">Тренировка</a>
+        </nav>
+      </div>
+      <div class="tether-card" id="tether-play" hidden>
+        <div class="tether-intro">
+          <h2 id="tether-gate">Учебный шлюз</h2>
+          <p id="tether-record"></p>
+        </div>
+        <p id="tether-brief"></p>
+        <canvas class="tether-scene" id="tether-field" width="960" height="536" role="img" aria-label="Ян у троса слева. Справа открыт шлюз. Зелёный участок отмечает момент отпускания."></canvas>
+        <div class="tether-controls">
+          <button class="camp-button camp-primary" id="tether-hold" type="button" aria-describedby="tether-help">Удерживай трос</button>
+          <p class="tether-status" id="tether-status" role="status"></p>
+        </div>
+        <p class="tether-help" id="tether-help">Удерживай кнопку или пробел. Отпусти, когда кнопка загорится и предложит отпустить трос.</p>
       </div>
     </section>
     <section class="camp-panel" id="camp-journey" data-campaign-panel="journey" hidden>
