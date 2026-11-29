@@ -45,6 +45,7 @@ test('route graph references real scenes and keeps the 2041 excursion off the fa
   assert.equal(mapProgress({}).next,'museum');
   assert.equal(mapProgress({}).items.get('pulse-run'),'ready');
   assert.equal(mapProgress({pulseRun:{v:1,best:[11000,null]}}).items.get('pulse-run'),'done');
+  assert.equal(mapProgress({pulseWaves:{v:1,best:{kills:12}}}).items.get('pulse-run'),'done');
   assert.equal(mapProgress({}).items.get('separation'),'locked');
   assert.equal(mapProgress(settledRiver()).next,'separation');
 });

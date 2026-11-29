@@ -8,7 +8,8 @@ import {relayAwards} from './family-relay.js';
 import {habitatAwards} from './habitat.js';
 import {letterNext,letterRun,letterScenes,letterStatus,letterTitle} from './letter-adventure.js';
 import {traceAward,traceStoryStatus} from './light-trace.js';
-import {pulseAward,pulseBests} from './pulse-run.js';
+import {pulseAward} from './pulse-run.js';
+import {pulseAwardEarned} from './pulse-waves.js';
 import {tetherAward,tetherStoryStatus} from './tether.js';
 
 export const slices = [
@@ -86,8 +87,8 @@ export const nodes = [
     find:tetherAward.name,play:'#tether-2025'},
   ...letterScenes,
   {id:'pulse-run',slice:'arcade',title:'Импульсный отсек',when:'Полигон Академии',image:art('habitat'),
-    portrait:'./art/crew/robot.webp',summary:'Робот тренируется выносить энергоячейки до закрытия шлюза.',
-    mechanic:'Расчищай проходы импульсными маячками, уходи от волны и улучшай время в двух секторах.',
+    portrait:'./art/crew/robot.webp',summary:'Робот удерживает отсек против всё более многочисленных волн дронов.',
+    mechanic:'Ставь бомбы, уходи за угол и отключи 12 дронов. Каждая новая волна усиливает взрыв до пяти клеток.',
     find:pulseAward.name,play:'#pulse-run'}
 ];
 const index = new Map(nodes.map(node=>[node.id,node]));
@@ -141,7 +142,7 @@ export function mapProgress(profile) {
   items.set('tether-2025',tetherStoryStatus(profile));
   const letter = letterRun(profile);
   for (const {id} of letterScenes) items.set(id,letterStatus(letter,id));
-  items.set('pulse-run',pulseBests(profile.pulseRun)[0]===null?'ready':'done');
+  items.set('pulse-run',pulseAwardEarned(profile)?'done':'ready');
   const next = found ? familyOrder.find(id=>items.get(id)==='ready')??letterNext(letter)
     : earth[Math.min(stopped,earth.length-1)].id;
   return {items,next};
