@@ -25,7 +25,7 @@ function engineReady(profile) {
 
 test('route graph references real scenes and keeps the 2041 excursion off the family-to-2025 branch',()=>{
   assert.equal(new Set(nodes.map(node=>node.id)).size,nodes.length);
-  assert.equal(nodes.length,28);
+  assert.equal(nodes.length,29);
   assert.deepEqual(nodes.filter(node=>node.slice==='earth'&&!node.detour).map(node=>node.id),scenes.map(scene=>scene.id));
   for (const {from,to,reason} of links) {
     assert.ok(sceneById(from),from);
@@ -41,6 +41,8 @@ test('route graph references real scenes and keeps the 2041 excursion off the fa
   assert.deepEqual(related('separation').filter(x=>x.to==='separation').map(x=>x.from),['vault']);
   assert.ok(related('vault').some(x=>x.to==='light-future'));
   assert.equal(mapProgress({}).next,'museum');
+  assert.equal(mapProgress({}).items.get('pulse-run'),'ready');
+  assert.equal(mapProgress({pulseRun:{v:1,best:[11000,null]}}).items.get('pulse-run'),'done');
   assert.equal(mapProgress({}).items.get('separation'),'locked');
   assert.equal(mapProgress(settledRiver()).next,'separation');
 });

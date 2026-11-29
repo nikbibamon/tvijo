@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./campaign/habitat.css">
   <link rel="stylesheet" href="./campaign/letter.css">
   <link rel="stylesheet" href="./campaign/light-trace.css">
+  <link rel="stylesheet" href="./campaign/pulse.css">
 </head>
 <body class="ch-body camp-body">
   <header class="camp-header">
@@ -39,6 +40,7 @@
           <p>Семейные часы связывают дворец Центавра с земным институтом, экспедицией в Египет и первой совместной миссией Лиры и Яна.</p>
           <div class="camp-start-actions">
             <a class="camp-button camp-primary" id="camp-continue" href="#journey">Начать с музея</a>
+            <a class="camp-button pulse-entry" href="#pulse-run">Играть на время</a>
             <a class="camp-button" href="#routes">Исследовать маршруты</a>
             <a class="camp-button" href="#light-trace">Играть минуту</a>
           </div>
@@ -78,6 +80,44 @@
       <div class="route-layout">
         <nav id="route-graph" class="route-graph" aria-label="Сцены и эпохи"></nav>
         <article id="route-detail" class="route-detail" aria-labelledby="route-detail-title"></article>
+      </div>
+    </section>
+    <section class="camp-panel pulse-panel" id="camp-pulse" data-campaign-panel="pulse" hidden>
+      <header class="pulse-heading">
+        <div>
+          <h1 tabindex="-1">Импульсный отсек</h1>
+          <p>Расчисти проходы, собери ячейки и успей к шлюзу.</p>
+        </div>
+        <div class="pulse-sectors" id="pulse-sectors" role="group" aria-label="Секторы">
+          <button type="button" class="camp-button" aria-pressed="true">Грузовой док</button>
+          <button type="button" class="camp-button" aria-pressed="false" disabled>Резервный шлюз</button>
+        </div>
+      </header>
+      <div class="pulse-stage" id="pulse-stage">
+        <div class="pulse-field">
+          <div class="pulse-hud">
+            <p><strong id="pulse-clock">45</strong> <span>секунд</span></p>
+            <p><strong id="pulse-cells">0 / 3</strong> <span>ячейки</span></p>
+            <button type="button" class="camp-button camp-primary" id="pulse-start">Начать раунд</button>
+          </div>
+          <div class="pulse-board" id="pulse-board" tabindex="0" role="img"></div>
+        </div>
+        <aside class="pulse-side" aria-label="Управление Роботом">
+          <h2 id="pulse-sector">Грузовой док</h2>
+          <div class="pulse-inputs">
+            <div class="pulse-pad" id="pulse-pad" role="group" aria-label="Направление">
+              <button type="button" class="camp-button" data-direction="up" aria-label="Вверх" disabled>↑</button>
+              <button type="button" class="camp-button" data-direction="left" aria-label="Влево" disabled>←</button>
+              <button type="button" class="camp-button" data-direction="down" aria-label="Вниз" disabled>↓</button>
+              <button type="button" class="camp-button" data-direction="right" aria-label="Вправо" disabled>→</button>
+            </div>
+            <button type="button" class="camp-button pulse-fire" id="pulse-fire" disabled>Импульс</button>
+          </div>
+          <p id="pulse-status" role="status">Медные панели рассыпаются от импульса. Отходи за угол до вспышки.</p>
+          <button type="button" class="camp-button camp-primary" id="pulse-next" hidden>К резервному шлюзу</button>
+          <p class="pulse-record" id="pulse-record"></p>
+          <p class="pulse-keys">Клавиатура: WASD или стрелки · пробел — импульс · P — пауза</p>
+        </aside>
       </div>
     </section>
     <section class="camp-panel" id="camp-letter" data-campaign-panel="letter" hidden>

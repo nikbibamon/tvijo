@@ -17,6 +17,8 @@ import {letterAwards,letterNext,letterRun,letterScenes,letterStatus} from './let
 import {mountLetter} from './letter-view.js';
 import {traceAward,traceStoryStatus} from './light-trace.js';
 import {mountFamilyPaths} from './family-view.js';
+import {pulseAward,pulseBests} from './pulse-run.js';
+import {mountPulse} from './pulse-view.js';
 
 const el = id=>document.getElementById('camp-'+id);
 const panels = [...document.querySelectorAll('[data-campaign-panel]')];
@@ -38,6 +40,7 @@ function target(value) {
   const royal = /^#stories\/(origin|bridge)$/.exec(hash);
   if (royal) return {screen:'stories',hash,chapter:royal[1]};
   if (hash==='#routes'||hash.startsWith('#routes/')) return {screen:'routes',hash,node:hash.slice(8)};
+  if (hash==='#pulse-run') return {screen:'pulse',hash};
   const letter = letterScenes.find(scene=>scene.play===hash);
   if (letter) return {screen:'letter',hash,letter:letter.id};
   if (hash==='#light-trace'||hash==='#trace-2025') return {screen:'trace',hash,story:hash==='#trace-2025'};
@@ -50,6 +53,7 @@ function target(value) {
 
 function inventory(run) {
   const stash = scenes.slice(0,clearedStops(run)).map(scene=>scene.item);
+  if (pulseBests(state.pulseRun)[0]!==null) stash.push(pulseAward);
   if (finished(run)) {
     const light = restoreLighthouse(state.lighthouse);
     if (light.entered) stash.push(lens);
@@ -99,6 +103,7 @@ function renderNotes(run) {
 }
 
 function openNotes(type) {
+  pulse.pause();
   noteType = type;
   el('note-title').textContent = type==='pack' ? 'Рюкзак' : 'Журнал путешествия';
   renderNotes(riverState(state.riverChronicle));
@@ -176,6 +181,7 @@ async function route() {
   currentHash = view.hash;
   screen = view.screen;
   for (const panel of panels) panel.hidden = panel.dataset.campaignPanel!==screen;
+  pulse.visible(screen==='pulse');
   if (screen==='routes') el('map-link').setAttribute('aria-current','page');
   else el('map-link').removeAttribute('aria-current');
   const active = panels.find(panel=>!panel.hidden);
@@ -213,7 +219,7 @@ async function route() {
   const family = familyPaths(state.familyPaths);
   const canResume = screen==='paths' ? canOpenFamily(state) && familySceneStatus(family,view.path)!=='locked'
     : screen==='letter' ? letterStatus(letterRun(state),view.letter)!=='locked'
-    : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes','trace'].includes(screen);
+    : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes','trace','pulse'].includes(screen);
   if (canResume && state.campaignScreen!==view.hash) {
     void write(profile=>{profile.campaignScreen = view.hash;});
   }
@@ -224,6 +230,7 @@ const showLighthouse = mountLighthouse(()=>openEnding('lighthouse'));
 const showRoutes = mountRouteMap();
 const showPaths = mountFamilyPaths();
 const showLetter = mountLetter();
+const pulse = mountPulse();
 bus.addEventListener('change',()=>{
   renderAtlas();
   if (screen==='routes' && document.activeElement===document.body) showRoutes(target(location.hash).node);

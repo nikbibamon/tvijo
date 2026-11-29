@@ -8,13 +8,15 @@ import {relayAwards} from './family-relay.js';
 import {habitatAwards} from './habitat.js';
 import {letterNext,letterRun,letterScenes,letterStatus,letterTitle} from './letter-adventure.js';
 import {traceAward,traceStoryStatus} from './light-trace.js';
+import {pulseAward,pulseBests} from './pulse-run.js';
 
 export const slices = [
   {id:'centaur',name:'Центавр',caption:'Царская семья'},
   {id:'earth',name:'Земля',caption:'Институт и Египет'},
   {id:'family',name:'Семьи',caption:'Два дома и два пути'},
   {id:'space',name:'Космос',caption:'Программа 2025'},
-  {id:'letter',name:letterTitle,caption:'Параллельная история Яна'}
+  {id:'letter',name:letterTitle,caption:'Параллельная история Яна'},
+  {id:'arcade',name:'На время',caption:'Скоростной полигон'}
 ];
 
 const art = id=>'./campaign/art/'+id+'.webp';
@@ -77,7 +79,11 @@ export const nodes = [
     summary:'Сигнал из 2041 года помогает Лире найти путь к антенне.',
     mechanic:'Провести свет через метки, а через Семейные часы перейти в 2041 год.',
     find:traceAward.name,play:'#trace-2025'},
-  ...letterScenes
+  ...letterScenes,
+  {id:'pulse-run',slice:'arcade',title:'Импульсный отсек',when:'Полигон Академии',image:art('habitat'),
+    portrait:'./art/crew/robot.webp',summary:'Робот тренируется выносить энергоячейки до закрытия шлюза.',
+    mechanic:'Расчищай проходы импульсными маячками, уходи от волны и улучшай время в двух секторах.',
+    find:pulseAward.name,play:'#pulse-run'}
 ];
 const index = new Map(nodes.map(node=>[node.id,node]));
 export const sceneById = id=>index.get(id);
@@ -128,6 +134,7 @@ export function mapProgress(profile) {
   items.set('trace-2025',traceStoryStatus(profile));
   const letter = letterRun(profile);
   for (const {id} of letterScenes) items.set(id,letterStatus(letter,id));
+  items.set('pulse-run',pulseBests(profile.pulseRun)[0]===null?'ready':'done');
   const next = found ? familyOrder.find(id=>items.get(id)==='ready')??letterNext(letter)
     : earth[Math.min(stopped,earth.length-1)].id;
   return {items,next};
