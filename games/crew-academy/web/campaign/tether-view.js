@@ -59,7 +59,7 @@ export function mountTether() {
   const ctx = canvas.getContext('2d');
   const sprite = new Image();
   let active = false, story = false, gate, phase = 'ready', cue = false;
-  let frame = 0, tickAt = 0, held = 0, flightAt = 0, flight, input;
+  let frame = 0, arrivalTimer = 0, startedAt = 0, releasedAt = 0, held = 0, flight, input;
 
   function display(pose) {
     if (ctx) paint(ctx,sprite,gate,pose,phase,cue);
@@ -73,9 +73,15 @@ export function mountTether() {
     control.setAttribute('aria-disabled',String(phase==='flight'));
   }
 
-  function reset(message='Удерживай кнопку. Отпусти, когда она загорится.') {
+  function stopMotion() {
     cancelAnimationFrame(frame);
+    clearTimeout(arrivalTimer);
     frame = 0;
+    arrivalTimer = 0;
+  }
+
+  function reset(message='Удерживай кнопку. Отпусти, когда она загорится.') {
+    stopMotion();
     input = null;
     cue = false;
     phase = 'ready';
@@ -102,6 +108,8 @@ export function mountTether() {
   }
 
   function finish() {
+    if (phase!=='flight') return;
+    stopMotion();
     const success = flight.docked;
     phase = success?'docked':'missed';
     display(success?tetherPosition(flight,flight.duration):tetherMotion(0));
@@ -115,19 +123,17 @@ export function mountTether() {
 
   function tick(now) {
     frame = 0;
-    const dt = Math.max(0,Math.min(now-tickAt,50))/1000;
-    tickAt = now;
     if (phase==='swing') {
-      held += dt;
-      const inLine = tetherFlight(gate,held).docked;
+      const swinging = Math.max(0,now-startedAt)/1000;
+      const inLine = tetherFlight(gate,swinging).docked;
       if (inLine!==cue) {
         cue = inLine;
         label(cue?'Отпусти сейчас':'Удерживай трос');
         say(cue?'Можно отпустить трос.':'Держись до следующего сигнала.');
       }
-      display(tetherMotion(held));
+      display(tetherMotion(swinging));
     } else if (phase==='flight') {
-      flightAt += dt;
+      const flightAt = Math.max(0,now-releasedAt)/1000;
       if (flightAt>=flight.duration) { finish(); return; }
       display(tetherPosition(flight,flightAt));
     } else return;
@@ -140,7 +146,7 @@ export function mountTether() {
     held = 0;
     cue = false;
     phase = 'swing';
-    tickAt = performance.now();
+    startedAt = performance.now();
     label('Удерживай трос');
     say('Держись до зелёного сигнала.');
     frame = requestAnimationFrame(tick);
@@ -150,14 +156,14 @@ export function mountTether() {
   function release(source) {
     if (source!==input || phase!=='swing') return;
     input = null;
-    held += Math.max(0,Math.min(performance.now()-tickAt,50))/1000;
-    tickAt = performance.now();
+    releasedAt = performance.now();
+    held = Math.max(0,releasedAt-startedAt)/1000;
     flight = tetherFlight(gate,held);
-    flightAt = 0;
     cue = false;
     phase = 'flight';
     label('Ян летит');
     say('Идёт сближение со шлюзом.');
+    arrivalTimer = setTimeout(finish,Math.ceil(flight.duration*1000));
   }
 
   function showRecord() {
