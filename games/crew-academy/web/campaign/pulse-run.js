@@ -29,9 +29,10 @@ export const pulseArenas = [
   ])
 ];
 
-export const pulseAward = {name:'Знак быстрого реагирования',detail:'Робот вынес энергоячейки из Импульсного отсека до закрытия шлюза.'};
+export const pulseAward = {name:'Знак быстрого реагирования',detail:'Робот выполнил норматив в Импульсном отсеке Академии.'};
 
-const radius = 2, fuse = 1000, glow = 340, penalty = 4000, cooldown = 850;
+export const pulseFuse = 1000, pulseGlow = 340;
+const radius = 2, penalty = 4000, cooldown = 850;
 const soft = tile=>tile==='+' || tile==='K';
 const neighborOf = (room,index,delta)=>neighbor(room.width,room.height,index,delta);
 const cells = such => Array.isArray(such)?such:[];
@@ -78,8 +79,8 @@ export function restorePulse(raw) {
   const future = (time,max)=>Number.isFinite(time)&&time>age&&time<=age+max?time:0;
   const phase = data.left===0?'lost':data.phase==='won'&&data.pos===room.exit?'won':'play';
   const beacons = cells(data.beacons).filter(b=>Number.isInteger(b?.pos) && room.tiles[b.pos] && room.tiles[b.pos]!=='#' &&
-    (!soft(room.tiles[b.pos])||cleared.includes(b.pos)) && future(b.at,fuse)).slice(0,2);
-  const glowUntil = future(data.glowUntil,glow);
+    (!soft(room.tiles[b.pos])||cleared.includes(b.pos)) && future(b.at,pulseFuse)).slice(0,2);
+  const glowUntil = future(data.glowUntil,pulseGlow);
   const strikes = Number.isInteger(data.strikes)&&data.strikes>=0&&data.strikes<=20?data.strikes:0;
   return {index,best,round:{...base,phase,pos:data.pos,beacons,glowUntil,
     wave:glowUntil?validPositions(data.wave):[],immune:future(data.immune,cooldown),strikes}};
@@ -107,15 +108,15 @@ export function pulseMove(room,round,dir) {
 
 export function pulsePlace(round) {
   if (round.phase!=='play'||round.beacons.length===2||round.beacons.some(b=>b.pos===round.pos)) return false;
-  round.beacons.push({pos:round.pos,at:round.age+fuse});
+  round.beacons.push({pos:round.pos,at:round.age+pulseFuse});
   return true;
 }
 
-function spread(room,round,source,affected,broken) {
+function spread(room,round,source,range,affected,broken) {
   affected.add(source);
   for (const delta of Object.values(directions)) {
     let pos = source;
-    for (let step=0;step<radius;step++) {
+    for (let step=0;step<range;step++) {
       pos = neighborOf(room,pos,delta);
       const tile = room.tiles[pos];
       if (!tile||tile==='#') break;
@@ -128,6 +129,29 @@ function spread(room,round,source,affected,broken) {
   }
 }
 
+export function pulseBlast(room,round,range) {
+  const faded = round.wave.length>0&&round.age>=round.glowUntil;
+  if (faded) {
+    round.wave = [];
+    round.glowUntil = 0;
+  }
+  if (!round.beacons.some(b=>b.at<=round.age)) return faded;
+  const affected = new Set();
+  const broken = new Set();
+  const pending = round.beacons.slice();
+  let at = pending.findIndex(beacon=>beacon.at<=round.age || affected.has(beacon.pos));
+  while (at>=0) {
+    spread(room,round,pending[at].pos,range,affected,broken);
+    pending.splice(at,1);
+    at = pending.findIndex(beacon=>beacon.at<=round.age || affected.has(beacon.pos));
+  }
+  round.cleared.push(...broken);
+  round.beacons = pending;
+  round.wave = [...new Set([...round.wave,...affected])];
+  round.glowUntil = round.age+pulseGlow;
+  return true;
+}
+
 export function pulseTick(room,round,dt) {
   if (round.phase!=='play'||!Number.isFinite(dt)||dt<=0) return false;
   const elapsed = Math.min(round.left,dt);
@@ -137,23 +161,7 @@ export function pulseTick(room,round,dt) {
     round.phase = 'lost';
     return true;
   }
-
-  const faded = round.wave.length>0&&round.age>=round.glowUntil;
-  if (faded) round.wave = [];
-  if (!round.beacons.some(b=>b.at<=round.age)) return faded;
-  const affected = new Set();
-  const broken = new Set();
-  const pending = round.beacons.slice();
-  let at = pending.findIndex(beacon=>beacon.at<=round.age || affected.has(beacon.pos));
-  while (at>=0) {
-    spread(room,round,pending[at].pos,affected,broken);
-    pending.splice(at,1);
-    at = pending.findIndex(beacon=>beacon.at<=round.age || affected.has(beacon.pos));
-  }
-  round.cleared.push(...broken);
-  round.beacons = pending;
-  round.wave = [...new Set([...round.wave,...affected])];
-  round.glowUntil = round.age+glow;
-  hit(round);
-  return true;
+  const changed = pulseBlast(room,round,radius);
+  if (changed) hit(round);
+  return changed;
 }

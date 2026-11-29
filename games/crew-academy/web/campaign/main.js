@@ -18,7 +18,8 @@ import {mountLetter} from './letter-view.js';
 import {traceAward,traceStoryStatus} from './light-trace.js';
 import {tetherAward,tetherSignalReady,tetherStoryStatus} from './tether.js';
 import {mountFamilyPaths} from './family-view.js';
-import {pulseAward,pulseBests} from './pulse-run.js';
+import {pulseAward} from './pulse-run.js';
+import {pulseAwardEarned} from './pulse-waves.js';
 import {mountPulse} from './pulse-view.js';
 
 const el = id=>document.getElementById('camp-'+id);
@@ -44,7 +45,8 @@ function target(value) {
   const royal = /^#stories\/(origin|bridge)$/.exec(hash);
   if (royal) return {screen:'stories',hash,chapter:royal[1]};
   if (hash==='#routes'||hash.startsWith('#routes/')) return {screen:'routes',hash,node:hash.slice(8)};
-  if (hash==='#pulse-run') return {screen:'pulse',hash};
+  const pulseMode = /^#pulse-run(?:\/(dock|reserve))?$/.exec(hash);
+  if (pulseMode) return {screen:'pulse',hash,mode:pulseMode[1]??'waves'};
   if (hash==='#tether'||hash==='#tether-2025') return {screen:'tether',hash,story:hash==='#tether-2025'};
   const letter = letterScenes.find(scene=>scene.play===hash);
   if (letter) return {screen:'letter',hash,letter:letter.id};
@@ -58,7 +60,7 @@ function target(value) {
 
 function inventory(run) {
   const stash = scenes.slice(0,clearedStops(run)).map(scene=>scene.item);
-  if (pulseBests(state.pulseRun)[0]!==null) stash.push(pulseAward);
+  if (pulseAwardEarned(state)) stash.push(pulseAward);
   if (finished(run)) {
     const light = restoreLighthouse(state.lighthouse);
     if (light.entered) stash.push(lens);
@@ -188,7 +190,7 @@ async function route() {
   currentHash = view.hash;
   screen = view.screen;
   for (const panel of panels) panel.hidden = panel.dataset.campaignPanel!==screen;
-  pulse.visible(screen==='pulse');
+  pulse.visible(view.mode);
   if (screen!=='tether') tether?.hide();
   if (screen==='routes') el('map-link').setAttribute('aria-current','page');
   else el('map-link').removeAttribute('aria-current');

@@ -87,25 +87,38 @@
       <header class="pulse-heading">
         <div>
           <h1 tabindex="-1">Импульсный отсек</h1>
-          <p>Расчисти проходы, собери ячейки и успей к шлюзу.</p>
-          <a class="camp-button" href="#tether">Тросовой переход</a>
+          <p id="pulse-brief">Ставь бомбы на пути дронов и уходи за угол.</p>
         </div>
-        <div class="pulse-sectors" id="pulse-sectors" role="group" aria-label="Секторы">
-          <button type="button" class="camp-button" aria-pressed="true">Грузовой док</button>
-          <button type="button" class="camp-button" aria-pressed="false" disabled>Резервный шлюз</button>
+        <div class="pulse-sectors" id="pulse-sectors" role="group" aria-label="Режимы Импульсного отсека">
+          <button type="button" class="camp-button" data-sector="waves" aria-pressed="true">Волны дронов</button>
+          <button type="button" class="camp-button" data-sector="dock" aria-pressed="false">Грузовой док</button>
+          <button type="button" class="camp-button" data-sector="reserve" aria-pressed="false" disabled>Резервный шлюз</button>
         </div>
       </header>
       <div class="pulse-stage" id="pulse-stage">
         <div class="pulse-field">
-          <div class="pulse-hud">
-            <p><strong id="pulse-clock">45</strong> <span>секунд</span></p>
-            <p><strong id="pulse-cells">0 / 3</strong> <span>ячейки</span></p>
-            <button type="button" class="camp-button camp-primary" id="pulse-start">Начать раунд</button>
+          <div class="pulse-hud pulse-wave-stats" id="pulse-wave-stats">
+            <p><span>Волна</span><strong id="pulse-wave">1</strong></p>
+            <p><span>Дроны</span><strong id="pulse-drones">2</strong></p>
+            <p><span>Жизни</span><strong id="pulse-lives">3</strong></p>
+            <p><span>Взрыв</span><strong id="pulse-radius">2 кл.</strong></p>
+            <p><span>Счёт</span><strong id="pulse-score">0</strong></p>
+          </div>
+          <div class="pulse-hud" id="pulse-drill-stats" hidden>
+            <p><span>Секунды</span><strong id="pulse-clock">45</strong></p>
+            <p><span>Ячейки</span><strong id="pulse-cells">0 / 3</strong></p>
           </div>
           <div class="pulse-board" id="pulse-board" tabindex="0" role="img"></div>
+          <div class="pulse-reinforcements" id="pulse-reinforcements">
+            <p>До волны <strong id="pulse-wave-clock">20 с</strong></p>
+            <p id="pulse-goal">К знаку · 0 / 12</p>
+          </div>
         </div>
         <aside class="pulse-side" aria-label="Управление Роботом">
-          <h2 id="pulse-sector">Грузовой док</h2>
+          <div class="pulse-actions">
+            <h2 id="pulse-sector">Арена дронов</h2>
+            <button type="button" class="camp-button camp-primary" id="pulse-start">Начать раунд</button>
+          </div>
           <div class="pulse-inputs">
             <div class="pulse-pad" id="pulse-pad" role="group" aria-label="Направление">
               <button type="button" class="camp-button" data-direction="up" aria-label="Вверх" disabled>↑</button>
@@ -113,12 +126,13 @@
               <button type="button" class="camp-button" data-direction="down" aria-label="Вниз" disabled>↓</button>
               <button type="button" class="camp-button" data-direction="right" aria-label="Вправо" disabled>→</button>
             </div>
-            <button type="button" class="camp-button pulse-fire" id="pulse-fire" disabled>Импульс</button>
+            <button type="button" class="camp-button pulse-fire" id="pulse-fire" disabled>Бомба</button>
           </div>
-          <p id="pulse-status" role="status">Медные панели рассыпаются от импульса. Отходи за угол до вспышки.</p>
+          <p id="pulse-status" role="status">Отключи 12 дронов, чтобы получить знак. Новые волны усиливают бомбы.</p>
           <button type="button" class="camp-button camp-primary" id="pulse-next" hidden>К резервному шлюзу</button>
           <p class="pulse-record" id="pulse-record"></p>
-          <p class="pulse-keys">Клавиатура: WASD или стрелки · пробел — импульс · P — пауза</p>
+          <p class="pulse-keys" id="pulse-keys">WASD или стрелки · пробел — бомба · P — пауза</p>
+          <a class="camp-button pulse-other" href="#tether">Тросовой переход</a>
         </aside>
       </div>
     </section>
