@@ -3,10 +3,12 @@ import {letterRun} from '../letter-adventure.js';
 export const storyRoute = '#two-tides';
 export const pierNode = 'two-tides-pier', islandNode = 'two-tides-island';
 export const discBeat = 'b7_niche', pierEnd = 'b8_table', islandEnd = 'i8_plate';
+export const stampNode = 'two-tides-stamp', stampRoute = '#two-tides/stamp', stampBeat = 'b9_stamp';
 
 export const caseAwards = {
   disc:{name:'Лоцманский диск · 1716',detail:'Три насечки ведут к Острову двух приливов.'},
-  scheme:{name:'Схема двух приливов',detail:'Маршрут «Медной чайки» и инициалы Яна и Элины сохранились на плите.'}
+  scheme:{name:'Схема двух приливов',detail:'Маршрут «Медной чайки» и инициалы Яна и Элины сохранились на плите.'},
+  stamp:{name:'Штамп двух эпох',detail:'Две точки и правая риска указывают на настил Руты в 1716 году.'}
 };
 
 export function caseUnlocked(profile) {
@@ -24,6 +26,11 @@ export function caseStatus(profile,island=false) {
 export function foundAward(profile,id) {
   return caseUnlocked(profile)&&profile.chronicsCentavra?.v===1&&
     Array.isArray(profile.chronicsCentavra.done)&&profile.chronicsCentavra.done.includes(id);
+}
+
+export function stampStatus(profile) {
+  if (!foundAward(profile,discBeat)||!foundAward(profile,'b3_arch')) return 'locked';
+  return foundAward(profile,stampBeat)?'done':'ready';
 }
 
 export function caseBeats(chapters) {
@@ -52,10 +59,12 @@ export function restoreCase(beats,raw) {
       ? [...new Set(previous.cards)].filter(id=>known.has(id)&&beat.requires.includes(id)):[];
     const oarAt = Number.isInteger(previous.oarAt)&&previous.oarAt>=0&&previous.oarAt<step?previous.oarAt:null;
     work[beat.id] = {step,cards,oarAt};
+    if (beat.steps[step].type==='stamp'&&Number.isSafeInteger(previous.turns)&&previous.turns>0)
+      work[beat.id].turns = previous.turns;
   }
   const complete = done.includes(islandEnd);
-  const saved = beats.find(beat=>beat.id===data.scene&&observed(beat,known));
-  const first = beats.find(beat=>!done.includes(beat.id)&&observed(beat,known));
+  const saved = beats.find(beat=>!beat.optional&&beat.id===data.scene&&observed(beat,known));
+  const first = beats.find(beat=>!beat.optional&&!done.includes(beat.id)&&observed(beat,known));
   const scene = complete&&data.scene==='return'?'return':saved?.id??first?.id??'return';
   const last = done.includes(data.last)?data.last:done.at(-1)??null;
   return {save:{v:1,scene,last,done,work,mode:data.mode==='explore'?'explore':'guided',
@@ -66,9 +75,13 @@ export function beatWork(save,id) {
   return save.work[id]??{step:0,cards:[],oarAt:null};
 }
 
+export function stampOrientation(step,progress) {
+  return (step.quarterTurn.start+(progress.turns??0)%4)%4;
+}
+
 export function nextBeat(beats,caseState,id) {
   const {known,save} = caseState;
-  const open = beat=>!save.done.includes(beat.id)&&observed(beat,known);
+  const open = beat=>!beat.optional&&!save.done.includes(beat.id)&&observed(beat,known);
   const here = beats.find(beat=>beat.id===id);
   return beats.find(beat=>beat.id===here?.next&&open(beat))??beats.find(open);
 }
@@ -78,7 +91,7 @@ export function changeCase(beats,raw,event) {
   const reply = (text='',fields={})=>({save,text,...fields});
   if (event.type==='go') {
     const destination = beats.find(beat=>beat.id===event.id);
-    if (event.id==='return'?save.done.includes(islandEnd):destination&&observed(destination,known)) {
+    if (event.id==='return'?save.done.includes(islandEnd):destination&&!destination.optional&&observed(destination,known)) {
       save.scene = event.id;
       return reply('',{changed:true});
     }
@@ -89,11 +102,23 @@ export function changeCase(beats,raw,event) {
     return reply('',{changed:true});
   }
 
-  const beat = beats.find(entry=>entry.id===event.id&&entry.id===save.scene);
+  const beat = beats.find(entry=>entry.id===event.id&&(entry.optional||entry.id===save.scene));
   if (!beat||save.done.includes(beat.id)||!observed(beat,known)) return reply();
   const progress = beatWork(save,beat.id);
   const step = beat.steps[progress.step];
+  if (event.type==='turn'&&step.type==='stamp') {
+    const turns = progress.turns??0;
+    // Keep the orientation and an undo even if a damaged save has a huge turn count.
+    progress.turns = turns===Number.MAX_SAFE_INTEGER?4:turns+1;
+    save.work[beat.id] = progress;
+    return reply('',{changed:true,effect:'stamp-turn'});
+  }
   if (event.type==='undo') {
+    if (step.type==='stamp'&&progress.turns) {
+      progress.turns--;
+      save.work[beat.id] = progress;
+      return reply('Оттиск вернулся на четверть оборота.',{changed:true,effect:'stamp-undo'});
+    }
     if (progress.cards.length) progress.cards.pop();
     else if (progress.step>0) {
       progress.step--;
@@ -110,6 +135,10 @@ export function changeCase(beats,raw,event) {
     return reply('Улика на плане.',{changed:true});
   }
   if (event.type!=='act') return reply();
+  if (step.type==='stamp') {
+    const angle = stampOrientation(step,progress);
+    if (angle!==0) return reply(step.quarterTurn.misses[angle],{wrong:true});
+  }
   if (step.item&&(!known.has(step.item)||event.item!==step.item)) return reply('Выбери нужную улику и приложи её.');
   if (deduction&&progress.cards.length!==deduction.slots) return reply('Приложи обе улики к плану.');
   const options = deduction?.options??step.choices;

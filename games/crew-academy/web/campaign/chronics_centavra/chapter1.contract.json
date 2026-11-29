@@ -11,13 +11,14 @@
     "plate"
   ],
   "budgets": {
-    "beats": 8,
-    "newMechanics": 1,
+    "beats": 9,
+    "newMechanics": 2,
     "wordsPerCard": 35,
     "readAloudChars": 240
   },
   "finalClues": [
-    "era_route"
+    "era_route",
+    "stamp_mark"
   ],
   "beats": [
     {
@@ -615,6 +616,63 @@
       ],
       "speaker": "elina",
       "intro": "На диске сохранился год. Проверим, увидят ли его Семейные часы."
+    },
+    {
+      "id": "b9_stamp",
+      "screen": "09_stamp",
+      "title": "Штамп двух эпох",
+      "optional": true,
+      "anchor": "three_marks",
+      "art": "art/archive.webp",
+      "goal": "Совмести две точки и риску на двух карточках.",
+      "action": {
+        "verb": "apply",
+        "actor": "elina",
+        "object": "arch_rubbing",
+        "target": "desk_photo"
+      },
+      "requires": [
+        "arch_rubbing",
+        "pilot_disk"
+      ],
+      "newMechanic": "quarter_turn",
+      "steps": [
+        {
+          "type": "stamp",
+          "label": "Приложить",
+          "point": [58, 60],
+          "effect": "stamp",
+          "quarterTurn": {
+            "start": 1,
+            "misses": {
+              "1": "На оттиске точки одна над другой. Поверни их так, чтобы они встали рядом.",
+              "2": "Две точки совпали. На оттиске риска слева. На снимке она справа.",
+              "3": "Риска поднялась наверх. Сверь правый край со снимком."
+            }
+          }
+        }
+      ],
+      "hints": [
+        "Карточка «Снимок» лежит неподвижно. Поворачивай только оттиск.",
+        "Когда точки встанут рядом, проверь, где риска.",
+        "Совмести точки и правую риску, затем нажми «Приложить»."
+      ],
+      "clues": [
+        {
+          "id": "stamp_mark",
+          "facet": "side",
+          "firstAppearance": {
+            "beat": "b9_stamp",
+            "object": "desk_photo"
+          },
+          "proves": "правая риска на снимке указывает на настил лодочницы Руты",
+          "label": "Штамп двух эпох"
+        }
+      ],
+      "delta": "Оттиск и снимок совпали. Правая риска указывает на настил Руты.",
+      "readAloud": "Элина: «Вот и совпало. Риска смотрит к настилу. Проверим этот знак в 1716-м».",
+      "speaker": "elina",
+      "intro": "Поверни оттиск, чтобы точки и риска совпали со снимком. Потом приложи его."
     }
   ]
 }

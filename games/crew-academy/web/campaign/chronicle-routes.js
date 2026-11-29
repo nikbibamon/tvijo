@@ -11,7 +11,7 @@ import {traceAward,traceStoryStatus} from './light-trace.js';
 import {pulseAward} from './pulse-run.js';
 import {pulseAwardEarned} from './pulse-waves.js';
 import {tetherAward,tetherStoryStatus} from './tether.js';
-import {caseAwards,caseStatus,islandNode,pierNode,storyRoute} from './chronics_centavra/case.js';
+import {caseAwards,caseStatus,islandNode,pierNode,stampNode,stampRoute,stampStatus,storyRoute} from './chronics_centavra/case.js';
 
 export const slices = [
   {id:'centaur',name:'Центавр',caption:'Царская семья'},
@@ -93,6 +93,9 @@ export const nodes = [
   {id:islandNode,slice:'letter',title:'Остров двух приливов',when:'Остров · 1716',
     image:'./campaign/chronics_centavra/art/harbor.webp',summary:'Герои находят мастера по трём насечкам и открывают путь шхуне.',
     mechanic:'Проведи шлюпку мимо рифов, зажги маяк и оставь схему для будущих лоцманов.',find:caseAwards.scheme.name,play:storyRoute},
+  {id:stampNode,slice:'letter',detour:true,title:caseAwards.stamp.name,when:'Архив у канала · 2025',
+    image:'./campaign/chronics_centavra/art/archive.webp',summary:'Расположение насечек на оттиске помогает найти настил Руты в 1716 году.',
+    mechanic:'Найди оттиск и лоцманский диск, затем совмести две точки и риску со старым снимком.',find:caseAwards.stamp.name,play:stampRoute},
   {id:'pulse-run',slice:'arcade',title:'Импульсный отсек',when:'Полигон Академии',image:art('habitat'),
     portrait:'./art/crew/robot.webp',summary:'Робот удерживает отсек против всё более многочисленных волн дронов.',
     mechanic:'Ставь бомбы, уходи за угол и отключи 12 дронов. Каждая новая волна усиливает взрыв до пяти клеток.',
@@ -131,6 +134,8 @@ export const links = [
   edge('return-1998','voices-2025','Ян привозит Лире голоса Северного канала'),
   edge('voices-2025',pierNode,'Лира слышит на записи два звонка'),
   edge(pierNode,islandNode,'По насечкам диска Часы находят 1716 год'),
+  edge(pierNode,stampNode,'После находки диска Элина сравнивает снимок и оттиск'),
+  edge(stampNode,islandNode,'Правая риска указывает на настил Руты'),
   edge(islandNode,pierNode,'Следы на плите сохраняются к 2025 году')
 ];
 export const related = id=>links.filter(link=>link.from===id||link.to===id);
@@ -154,6 +159,7 @@ export function mapProgress(profile) {
   for (const {id} of letterScenes) items.set(id,letterStatus(letter,id));
   items.set(pierNode,caseStatus(profile));
   items.set(islandNode,caseStatus(profile,true));
+  items.set(stampNode,stampStatus(profile));
   items.set('pulse-run',pulseAwardEarned(profile)?'done':'ready');
   const caseNext = [pierNode,islandNode].find(id=>items.get(id)==='ready');
   const next = found ? familyOrder.find(id=>items.get(id)==='ready')??caseNext??letterNext(letter)

@@ -34,6 +34,7 @@ def lint(doc: dict, previous_clues: dict[str, dict] | None = None) -> list[str]:
     if not isinstance(beats, list) or not beats:
         add("R2_BEATS", "chapter has no beats")
         return violations
+    main_beats = [beat for beat in beats if beat.get("optional") is not True]
 
     budgets = doc.get("budgets") or {}
     anchor_set = set(doc.get("anchorSet") or [])
@@ -59,6 +60,10 @@ def lint(doc: dict, previous_clues: dict[str, dict] | None = None) -> list[str]:
 
     for i, beat in enumerate(beats):
         bid = beat.get("id")
+        if "optional" in beat and not isinstance(beat["optional"], bool):
+            add("R10_FLOW", f"{bid}: optional must be a boolean")
+        if beat.get("optional") is True and (not beat.get("requires") or "next" in beat):
+            add("R10_FLOW", f"{bid}: optional beat needs a clue gate and no main route link")
 
         for field in ("goal", "delta", "readAloud"):
             if not str(beat.get(field) or "").strip():
@@ -132,6 +137,17 @@ def lint(doc: dict, previous_clues: dict[str, dict] | None = None) -> list[str]:
                     add("R3_STEP", f"{bid}: missing action label or invalid hotspot")
                 if step.get("type") == "deduction" and not deduction:
                     add("R9_SLOTS", f"{bid}: missing deduction data")
+                if step.get("type") == "stamp":
+                    rotation = step.get("quarterTurn")
+                    rotation = rotation if isinstance(rotation, dict) else {}
+                    start = rotation.get("start")
+                    misses = rotation.get("misses")
+                    has_feedback = isinstance(misses, dict) and all(
+                        isinstance(misses.get(str(angle)), str) and misses[str(angle)].strip()
+                        for angle in (1, 2, 3)
+                    )
+                    if type(start) is not int or start not in (1, 2, 3) or not has_feedback:
+                        add("R9_ROTATION", f"{bid}: stamp needs a starting quarter-turn and feedback for each mismatch")
                 if step.get("choices") and not any(c.get("correct") for c in step["choices"]):
                     add("R9_CORRECT", f"{bid}: every choice step needs a working option")
                 for option in step.get("choices") or []:
@@ -164,8 +180,11 @@ def lint(doc: dict, previous_clues: dict[str, dict] | None = None) -> list[str]:
     if len(anchors_used) < 3:
         add("R8_ANCHORS", f"only {len(anchors_used)} anchors used, expected >= 3")
 
-    by_id = {b.get("id"): b for b in beats}
-    current = beats[0].get("id")
+    if not main_beats:
+        add("R10_FLOW", "chapter needs a main route")
+        return violations
+    by_id = {b.get("id"): b for b in main_beats}
+    current = main_beats[0].get("id")
     seen: list[str] = []
     while current and current != "chapter_end":
         if current in seen:
@@ -179,8 +198,8 @@ def lint(doc: dict, previous_clues: dict[str, dict] | None = None) -> list[str]:
         if current != "chapter_end" and current not in by_id:
             add("R10_FLOW", f"{seen[-1]}: next points to unknown beat {current!r}")
             break
-    if beats[-1].get("next") != "chapter_end":
-        add("R10_FLOW", f"last beat {beats[-1].get('id')!r} does not end the chapter")
+    if main_beats[-1].get("next") != "chapter_end":
+        add("R10_FLOW", f"last beat {main_beats[-1].get('id')!r} does not end the chapter")
     missing = [bid for bid in by_id if bid not in seen]
     if missing:
         add("R10_FLOW", f"unreachable beats: {missing}")

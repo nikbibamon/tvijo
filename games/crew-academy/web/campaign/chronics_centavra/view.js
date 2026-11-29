@@ -1,7 +1,8 @@
 import {note,state,write} from '../../tvijoService.js';
 import {createNarrator} from '../../narration.js';
 import {element} from '../../playground/boards.js';
-import {beatWork,caseBeats,caseUnlocked,changeCase,nextBeat,observed,restoreCase} from './case.js';
+import {beatWork,caseAwards,caseBeats,caseUnlocked,changeCase,nextBeat,observed,restoreCase,stampBeat,
+  stampOrientation,stampRoute,storyRoute} from './case.js';
 
 const art = path=>new URL(path,import.meta.url).href;
 const names = {yan:'Ян',elina:'Элина',both:'Ян и Элина',rita:'Рита',ruta:'Рута',master:'Мастер',navigator:'Штурман'};
@@ -9,6 +10,7 @@ const chapterNames = ['chapter1.contract.json','chapter2.contract.json'];
 const arrow = {ArrowLeft:-1,ArrowRight:1};
 const courseTime = 4500;
 const buoyCueTime = 1300;
+const markDirection = ['справа','снизу','слева','сверху'];
 const ending = {id:'return',era:'2025',title:'Архив у канала',art:'art/arch-2025.webp',
   readAloud:'Лира: «Схема и две ваши буквы сохранились. А третью метку ещё предстоит разгадать».',
   archive:{evidence:'В записи осталась ваша отметка о сухом ходе.',schedule:'В записи сохранилось старое расписание.'}};
@@ -26,10 +28,10 @@ export function mountChronis() {
   const stage = el('stage'), sceneArt = el('art'), visual = el('visual'), book = el('book');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const narrator = createNarrator(window);
-  let chapters, loading, beats, current, active = false, acting = false;
+  let chapters, loading, beats, current, active = false, acting = false, stampOpen = false;
   let selection = '', effect = '', text = '', hints = 0, position = 20, tab = 'people', ticket = 0;
   let audio, frame = 0, deadline = 0, buoyCue = false, markTimer;
-  const room = ()=>beats.find(beat=>beat.id===current.save.scene)??ending;
+  const room = ()=>beats.find(beat=>beat.id===(stampOpen?stampBeat:current.save.scene))??ending;
   const cleared = beat=>beat===ending||current.save.done.includes(beat.id);
   const clueText = id=>current.known.get(id)?.label??id;
 
@@ -75,7 +77,8 @@ export function mountChronis() {
 
   function chime(value) {
     if (audio?.state!=='running') return;
-    const notes = {bells:[440,587],request:[440],answer:[587],shift:[660,880],undo:[880,660],ship:[587,784]};
+    const notes = {bells:[440,587],request:[440],answer:[587],shift:[660,880],undo:[880,660],
+      ship:[587,784],stamp:[523,659,784]};
     for (const [i,pitch] of (notes[value]??[]).entries()) {
       const oscillator = audio.createOscillator(), gain = audio.createGain();
       const at = audio.currentTime+i*.34;
@@ -147,6 +150,7 @@ export function mountChronis() {
     if (!active||acting||!current) return;
     const id = room().id;
     const attempt = ticket;
+    const keepStage = stampOpen&&document.activeElement===stage;
     acting = true;
     primeAudio();
     if (point&&Math.abs(point[0]-position)>1) {
@@ -178,8 +182,12 @@ export function mountChronis() {
       showFeedback(result.text);
       chime(effect);
       render();
-      if (type==='go') stage.focus({preventScroll:true});
-      else el('actions').querySelector('button:not(:disabled),a')?.focus({preventScroll:true});
+      if (type==='go'||keepStage) stage.focus({preventScroll:true});
+      else {
+        const actions = el('actions');
+        const retry = stampOpen&&result.wrong&&actions.querySelector('[data-apply-stamp]');
+        (retry||actions.querySelector('button:not(:disabled),a'))?.focus({preventScroll:true});
+      }
     } catch {
       showFeedback('Сохранение недоступно. Попробуй действие ещё раз.');
     } finally {acting = false;}
@@ -236,20 +244,44 @@ export function mountChronis() {
     visual.append(plate);
   }
 
+  function renderStamp(beat,progress,done) {
+    const tray = element('div','chronis-stamp');
+    tray.toggleAttribute('data-matched',done);
+    const angle = done?0:stampOrientation(beat.steps[0],progress);
+    for (const [title,turn] of [['Снимок',0],['Оттиск',angle]]) {
+      const card = element('div','chronis-stamp-card');
+      const face = element('div','chronis-stamp-face');
+      face.setAttribute('role','img');
+      face.setAttribute('aria-label',title+': точки '+(turn%2?'одна над другой':'рядом')+', риска '+markDirection[turn]);
+      face.toggleAttribute('data-rubbing',title==='Оттиск');
+      face.style.setProperty('--stamp-angle',turn*90+'deg');
+      face.append(element('i','chronis-stamp-dot'),element('i','chronis-stamp-dot'),
+        element('i','chronis-stamp-notch'));
+      const label = element('span','',title);
+      label.setAttribute('aria-hidden','true');
+      card.append(face,label);
+      tray.append(card);
+    }
+    visual.append(tray);
+  }
+
   function renderStage(beat,step,progress,done) {
     stage.setAttribute('aria-label',beat.title+', '+beat.era+' год');
+    stage.toggleAttribute('data-stamp',beat.id===stampBeat);
     const base = image(beat.art,'chronis-background');
     const background = [base];
     if (beat.id==='b8_table'&&(progress.step>0||done)) background.push(image('art/arch-1716.webp','chronis-past'));
     const actor = (step?.actor??beat.action?.actor)==='elina'?'elina':'yan';
-    if (beat.id!=='i3_boat'&&beat.id!=='b5_workshop'&&beat!==ending) {
+    if (beat.id!=='i3_boat'&&beat.id!=='b5_workshop'&&beat.id!==stampBeat&&beat!==ending) {
       background.push(figure(actor==='yan'?'elina':'yan',beat.era,42,false),figure(actor,beat.era,position,true));
     }
     sceneArt.replaceChildren(...background);
     visual.replaceChildren();
     visual.dataset.effect = effect;
     const year = beat.id==='b8_table'&&(progress.step>0||done)?'2025 → 1716':beat.era;
-    mark(year+' · '+beat.title);
+    mark(beat.id===stampBeat?'Архив · '+year:year+' · '+beat.title);
+    if (beat.id===stampBeat) renderStamp(beat,progress,done);
+    if (beat.id==='i1_harbor'&&current.save.done.includes(stampBeat)) mark('Правая риска → настил Руты',true);
     if (beat.id==='b1_archive'&&(progress.step>0||done)) mark('●  ● · Два звонка',true);
     if (beat.id==='b4_embankment'&&(progress.step>0||done)) {
       const waterMark = element('div','chronis-water-mark');
@@ -284,7 +316,7 @@ export function mountChronis() {
     if (beat===ending||beat.id==='i8_plate'&&done) renderPlate();
     if (beat===ending) mark('Схема на плите · Ян, Элина и третья метка',true);
     const pin = el('pin');
-    pin.hidden = !step||Boolean(step.choices)||step.type==='deduction';
+    pin.hidden = !step||Boolean(step.choices)||step.type==='deduction'||step.type==='stamp';
     if (!pin.hidden) {
       pin.style.setProperty('--x',step.point[0]+'%');
       pin.style.setProperty('--y',step.point[1]+'%');
@@ -298,6 +330,16 @@ export function mountChronis() {
   function renderActions(beat,step,progress,done,next) {
     const actions = el('actions');
     actions.replaceChildren();
+    if (beat.id===stampBeat) {
+      if (done) actions.append(link('Вернуться к делу',storyRoute));
+      else {
+        const apply = button(step.label,()=>void act('act'),true);
+        apply.setAttribute('data-apply-stamp','');
+        actions.append(button('Повернуть на ¼ оборота',()=>void act('turn')),apply,
+          link('Вернуться к делу',storyRoute));
+      }
+      return;
+    }
     if (done) {
       const title = next?'Дальше · '+next.title:'Вернуться в архив 2025';
       if (beat===ending) actions.append(link('К карте хроник','#routes/two-tides-island'));
@@ -356,19 +398,27 @@ export function mountChronis() {
     const step = done?null:beat.steps[progress.step];
     const next = done&&beat!==ending?nextBeat(beats,current,beat.id):null;
     const latest = beats.find(node=>node.id===current.save.last)?.clues.at(-1)?.label;
+    const hasStamp = current.save.done.includes(stampBeat);
     el('era').textContent = beat.era==='1716'?'Остров двух приливов · 1716':'Северный канал · 2025';
     el('where').textContent = beat.title;
     el('found').textContent = latest??'Запись Лиры';
-    el('next').textContent = done?(beat===ending?'Схема в рюкзаке':next?.title??'Вернуться с острова'):step.goal??beat.goal;
+    el('next').textContent = done?(stampOpen?'Штамп в рюкзаке':beat===ending?'Схема в рюкзаке':
+      next?.title??'Вернуться с острова'):step.goal??beat.goal;
     el('speaker').textContent = done?beat.readAloud.split(':',1)[0]:names[step.speaker??beat.speaker??step.actor??beat.action?.actor]??'Ян и Элина';
     let line = done?beat.readAloud:step.line??beat.intro??step.goal??beat.goal;
     if (beat===ending) line += ' '+beat.archive[current.save.archive];
     if (!done&&beat.id==='i1_harbor'&&progress.step===0) line = current.save.archive==='evidence'
       ?'Элина: «В архиве теперь отмечено, что ход был сухим. Проверим его в прошлом».'
       :'Элина: «По журналу рейс был закрыт. Послушаем, что расскажут на причале».';
+    if (hasStamp&&beat.id==='i1_harbor')
+      line += ' Элина: «Правая риска со снимка ведёт к настилу Руты. Она здесь».';
+    if (hasStamp&&beat===ending) line += ' На снимке отметили, с какой стороны подходили к настилу Руты.';
     el('line').textContent = line;
     renderStage(beat,step,progress,done);
     renderActions(beat,step,progress,done,next);
+    if (!hasStamp&&['b7_niche','b8_table','return'].includes(beat.id)&&
+      observed(beats.find(node=>node.id===stampBeat),current.known))
+      el('actions').append(link('Проверить оттиск · Штамп двух эпох',stampRoute));
     const helpers = el('helpers');
     helpers.replaceChildren(button('Прочитать реплику',()=>narrator.say(line)));
     if (done) return;
@@ -376,7 +426,7 @@ export function mountChronis() {
       const actions = el('actions');
       stage.removeAttribute('data-show');
       actions.removeAttribute('data-show');
-      const target = el('pin').hidden?actions:stage;
+      const target = el('pin').hidden&&!stampOpen?actions:stage;
       target.setAttribute('data-show','');
       clearTimeout(markTimer);
       markTimer = window.setTimeout(()=>target.removeAttribute('data-show'),2200);
@@ -386,7 +436,7 @@ export function mountChronis() {
       showFeedback(tip);
       if (step.type==='buoy') render();
     }));
-    if (progress.step||progress.cards.length) helpers.append(button('Часы · шаг назад',()=>void act('undo')));
+    if (progress.step||progress.cards.length||progress.turns) helpers.append(button('Часы · шаг назад',()=>void act('undo')));
     if (step.type==='buoy') helpers.append(button(current.save.mode==='guided'?'Включить отсчёт':'Спокойный темп',()=>{
       void act('mode',current.save.mode==='guided'?'explore':'guided');
     }));
@@ -402,7 +452,12 @@ export function mountChronis() {
     } else if (tab==='places') {
       for (const beat of beats.filter(beat=>observed(beat,current.known))) {
         const row = element('li');
-        row.append(button(beat.title+' · '+beat.era,()=>{book.close();void act('go',beat.id);}));
+        const title = beat.title+' · '+beat.era;
+        if (beat.id===stampBeat) {
+          const entry = link(title,stampRoute);
+          entry.onclick = ()=>book.close();
+          row.append(entry);
+        } else row.append(button(title,()=>{book.close();void act('go',beat.id);}));
         items.append(row);
       }
     } else {
@@ -424,22 +479,25 @@ export function mountChronis() {
     if (selected) {tab = selected;renderBook();}
   };
   stage.onclick = event=>{
-    if (event.target.closest('button')||acting||!current) return;
+    if (stampOpen||event.target.closest('button')||acting||!current) return;
     const box = stage.getBoundingClientRect();
     if (event.clientY>box.top+box.height*.73) move((event.clientX-box.left)/box.width*100);
   };
   stage.onkeydown = event=>{
     if (!Object.hasOwn(arrow,event.key)||acting||event.target!==stage) return;
     event.preventDefault();
-    move(position+arrow[event.key]*8);
+    if (stampOpen) void act(event.key==='ArrowRight'?'turn':'undo');
+    else move(position+arrow[event.key]*8);
   };
   document.addEventListener('visibilitychange',()=>{if (document.hidden) pause();});
   window.addEventListener('pagehide',stopClock);
 
   return {
-    async show() {
+    async show(stamp=false) {
       active = true;
+      stampOpen = stamp;
       const attempt = ++ticket;
+      el('title').textContent = stamp?caseAwards.stamp.name:'Два звонка';
       el('state').hidden = false;
       el('play').hidden = true;
       el('book-open').hidden = true;
@@ -455,18 +513,23 @@ export function mountChronis() {
         if (!active||attempt!==ticket) return;
         beats ??= caseBeats(chapters);
         current = restoreCase(beats,state.chronicsCentavra);
+        if (stamp&&!observed(room(),current.known)) {
+          el('state').replaceChildren('Элина откроет снимок, когда вы найдёте оттиск арки и лоцманский диск. ',
+            link('Продолжить дело',storyRoute));
+          return;
+        }
         selection = effect = '';
         hints = 0;
         position = 20;
         showFeedback('');
         el('state').hidden = true;
         el('play').hidden = false;
-        el('book-open').hidden = false;
+        el('book-open').hidden = stamp;
         render();
       } catch {
         loading = null;
         if (active&&attempt===ticket) el('state').replaceChildren('Сцены не загрузились. ',
-          button('Повторить',()=>void this.show()));
+          button('Повторить',()=>void this.show(stamp)));
       }
     },
     hide() {

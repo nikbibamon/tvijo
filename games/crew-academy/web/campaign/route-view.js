@@ -46,7 +46,7 @@ export function mountRouteMap() {
         const detour = element('div','route-detour');
         const points = element('div','route-chain');
         points.append(...detours.map(node=>routeLink(node,progress)));
-        detour.append(element('h3','','Прыжок во времени · маяк'),points);
+        detour.append(element('h3','',slice.id==='earth'?'Прыжок во времени · маяк':'Дополнительные сцены'),points);
         lane.append(detour);
       }
     }

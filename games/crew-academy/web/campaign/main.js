@@ -21,7 +21,7 @@ import {mountFamilyPaths} from './family-view.js';
 import {pulseAward} from './pulse-run.js';
 import {pulseAwardEarned} from './pulse-waves.js';
 import {mountPulse} from './pulse-view.js';
-import {caseAwards,caseUnlocked,discBeat,foundAward,islandEnd,storyRoute} from './chronics_centavra/case.js';
+import {caseAwards,caseUnlocked,discBeat,foundAward,islandEnd,stampRoute,stampStatus,storyRoute} from './chronics_centavra/case.js';
 
 const el = id=>document.getElementById('camp-'+id);
 const panels = [...document.querySelectorAll('[data-campaign-panel]')];
@@ -40,6 +40,7 @@ let routeChange = 0;
 let tether, chronis;
 const filmArt = id=>'./campaign/art/'+id+'.webp';
 const resumeTether = view=>view.story && tetherStoryStatus(state)!=='locked' && !tetherSignalReady(state);
+const resumeChronis = view=>view.stamp?stampStatus(state)!=='locked':caseUnlocked(state);
 
 function target(value) {
   const hash = typeof value==='string' ? value : '';
@@ -47,7 +48,7 @@ function target(value) {
   const royal = /^#stories\/(origin|bridge)$/.exec(hash);
   if (royal) return {screen:'stories',hash,chapter:royal[1]};
   if (hash==='#routes'||hash.startsWith('#routes/')) return {screen:'routes',hash,node:hash.slice(8)};
-  if (hash===storyRoute) return {screen:'chronis',hash};
+  if (hash===storyRoute||hash===stampRoute) return {screen:'chronis',hash,stamp:hash===stampRoute};
   const pulseMode = /^#pulse-run(?:\/(dock|reserve))?$/.exec(hash);
   if (pulseMode) return {screen:'pulse',hash,mode:pulseMode[1]??'waves'};
   if (hash==='#tether'||hash==='#tether-2025') return {screen:'tether',hash,story:hash==='#tether-2025'};
@@ -84,6 +85,7 @@ function inventory(run) {
     if (tetherStoryStatus(state)==='done') stash.push(tetherAward);
     if (foundAward(state,discBeat)) stash.push(caseAwards.disc);
     if (foundAward(state,islandEnd)) stash.push(caseAwards.scheme);
+    if (stampStatus(state)==='done') stash.push(caseAwards.stamp);
   }
   const story = model(state.chronicles);
   const chapters = story.generated ? ['origin','bridge','generated'] : ['origin','bridge'];
@@ -154,7 +156,7 @@ function renderAtlas() {
     letter.shared?'Голоса сохранены на орбите.':'Знакомство у канала и расследование в трёх эпохах.';
   const finishedPath = saved.screen==='paths' && (!unlocked || familySceneStatus(family,saved.path)!=='ready') ||
     saved.screen==='letter' && letterStatus(letter,saved.letter)!=='ready' || saved.screen==='tether' && !resumeTether(saved) ||
-    saved.screen==='chronis' && !caseUnlocked(state);
+    saved.screen==='chronis' && !resumeChronis(saved);
   if (finishedPath || ['atlas','journey'].includes(saved.screen) || saved.screen==='lighthouse' && (light.signaled || !unlocked)) {
     resume.href = sceneById(mapProgress(state).next).play;
   } else resume.href = saved.hash;
@@ -218,7 +220,7 @@ async function route() {
       }
       if (number===routeChange && screen==='chronis') {
         chronis ??= module.mountChronis();
-        await chronis.show();
+        await chronis.show(view.stamp);
       }
       if (number===routeChange && view.chapter && state.chronicles?.active!==view.chapter) await module.selectChapter(view.chapter);
     }
@@ -246,7 +248,7 @@ async function route() {
   const canResume = screen==='paths' ? canOpenFamily(state) && familySceneStatus(family,view.path)!=='locked'
     : screen==='letter' ? letterStatus(letterRun(state),view.letter)!=='locked'
     : screen==='tether' ? resumeTether(view)
-    : screen==='chronis' ? caseUnlocked(state)
+    : screen==='chronis' ? resumeChronis(view)
     : screen==='lighthouse' ? lighthouseAvailable(state) : !['atlas','routes','trace','pulse'].includes(screen);
   if (canResume && state.campaignScreen!==view.hash) {
     void write(profile=>{profile.campaignScreen = view.hash;});

@@ -164,6 +164,70 @@
 }
 .chronis-route-signs {grid-column: 1/-1; letter-spacing: .14em}
 .chronis-third-mark {color: #4b4135; opacity: .74}
+.chronis-stamp {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -43%;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: clamp(8px,3vw,32px);
+  width: min(86%,464px);
+  padding: clamp(9px,2.8vw,24px);
+  border: 1px solid #bfaa7b;
+  border-radius: 12px;
+  background: linear-gradient(150deg,#3b3025f2,#232520f7);
+  box-shadow: 0 8px 26px #131617cc;
+}
+.chronis-stamp-card {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  color: #fff2d2;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.chronis-stamp-face {
+  --stamp-ink: #33474b;
+  position: relative;
+  width: min(100%,136px);
+  aspect-ratio: 1;
+  border: 3px double #755f47;
+  border-radius: 25%;
+  background: radial-gradient(ellipse at 28% 10%,#efdcaa,#c6b892);
+  box-shadow: 0 3px 9px #1b1814ba;
+  transform: rotate(var(--stamp-angle));
+}
+.chronis-stamp-face[data-rubbing] {
+  --stamp-ink: #5a3428;
+  background: radial-gradient(ellipse at 24% 12%,#efd29d,#be8e66);
+}
+.chronis-stamp-dot {
+  position: absolute;
+  top: 42%;
+  left: 21%;
+  width: 16%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--stamp-ink);
+  box-shadow: inset 0 2px 3px #271b136b,0 1px 0 #f6e4bc;
+}
+.chronis-stamp-dot:nth-child(2) {left: 52%}
+.chronis-stamp-notch {
+  position: absolute;
+  right: 0;
+  top: 46%;
+  width: 24%;
+  height: 8%;
+  border-radius: 3px 0 0 3px;
+  background: var(--stamp-ink);
+  box-shadow: 0 1px 0 #f6e4bc;
+}
+.chronis-stage[data-show] .chronis-stamp {outline: 3px solid var(--chronis-gold)}
+.chronis-stamp[data-matched] {border-color: var(--chronis-mint); box-shadow: 0 0 22px #73c7a775}
+.chronis-visual[data-effect=stamp-turn] [data-rubbing] {animation: chronis-stamp-turn .2s ease-out}
+.chronis-visual[data-effect=stamp-undo] [data-rubbing] {animation: chronis-stamp-undo .2s ease-out}
+@keyframes chronis-stamp-turn {from {transform: rotate(calc(var(--stamp-angle) - 90deg))}}
+@keyframes chronis-stamp-undo {from {transform: rotate(calc(var(--stamp-angle) + 90deg))}}
 .chronis-notes {width: min(500px,calc(100% - 24px))}
 .chronis-notes .chronis-helpers {margin: 10px 0}
 #chronis-book-body ul {padding-inline-start: 18px}
@@ -180,6 +244,8 @@
   .chronis-case dd {font-size: .875rem}
   .chronis-controls {padding: 9px}
   .chronis-mark {font-size: .78rem}
+  .chronis-stage[data-stamp] {width: 100%; min-height: 225px}
+  .chronis-stamp-face {width: min(100%,104px)}
 }
 @media (prefers-reduced-motion: reduce) {
   .chronis-stage * {animation: none!important; transition: none!important}
